@@ -1,0 +1,190 @@
+---
+description: Git branching, commits, pull requests, and release workflow
+alwaysApply: true
+---
+
+# Git Workflow Standards
+
+## Branch Naming
+
+```
+<type>/<ticket>-<short-description>
+```
+
+Types:
+- `feature/` — new functionality
+- `fix/` — bug fixes
+- `chore/` — tooling, deps, config
+- `docs/` — documentation only
+- `cursor/` — AI agent branches (required for Cloud Agents)
+
+Examples:
+- `feature/PROJ-142-user-registration`
+- `fix/PROJ-198-pagination-off-by-one`
+- `cursor/PROJ-200-add-health-endpoint`
+
+Rules:
+- Lowercase, hyphen-separated description.
+- Include ticket ID when available.
+- Never commit directly to `main`, `master`, or `release/*`.
+
+## Commit Message Convention
+
+[Conventional Commits](https://www.conventionalcommits.org/) — required.
+
+```
+<type>(<scope>): <imperative summary>
+
+[optional body — explain why, not what]
+
+[optional footer]
+```
+
+### Types
+
+| Type | When |
+|------|------|
+| `feat` | New feature |
+| `fix` | Bug fix |
+| `refactor` | Code change without behavior change |
+| `perf` | Performance improvement |
+| `test` | Adding or fixing tests |
+| `docs` | Documentation only |
+| `chore` | Build, deps, tooling |
+| `ci` | CI/CD changes |
+| `build` | Docker, compile assets |
+
+### Scope
+
+Use app or area: `auth`, `users`, `frontend`, `docker`, `api`.
+
+### Examples
+
+```
+feat(users): add soft delete endpoint
+
+fix(api): return 409 on duplicate email instead of 500
+
+refactor(billing): extract invoice creation to service layer
+
+test(auth): add token refresh regression test
+```
+
+### Rules
+
+- Subject line ≤ 72 characters; imperative mood ("add" not "added").
+- One logical change per commit when possible.
+- Reference tickets in body: `Closes PROJ-142`.
+- Breaking changes: `BREAKING CHANGE: description` in footer.
+
+## Pull Request Checklist
+
+Before opening a PR:
+
+- [ ] Branch is up to date with `main` (rebase or merge)
+- [ ] All tests pass locally
+- [ ] Linters and type checks pass
+- [ ] No secrets, `.env`, or debug code committed
+- [ ] Migrations included if models changed
+- [ ] `.env.example` updated if new env vars added
+- [ ] API schema updated if endpoints changed
+- [ ] Meaningful PR title matching commit convention
+
+### PR Description Template
+
+```markdown
+## Summary
+- Bullet points of what changed
+
+## Motivation
+Why this change is needed
+
+## Test plan
+- [ ] Unit tests added/updated
+- [ ] Manual verification steps
+
+## Screenshots (if UI)
+```
+
+## Merge Strategy
+
+- **Squash merge** preferred for feature branches — one commit per PR on `main`.
+- Merge commit acceptable for large coordinated releases.
+- **Never force-push** to `main` or shared branches.
+- Rebase feature branches before merge to keep history clean.
+- Delete branch after merge.
+
+## Code Review Requirements
+
+- Minimum one approval from a team member (or CI bot checks for agent PRs).
+- Author resolves or responds to every comment.
+- Do not merge with failing CI.
+- See `code-review.mdc` for review criteria.
+
+## Release Workflow
+
+### Versioning
+
+Semantic Versioning: `MAJOR.MINOR.PATCH`
+
+- `MAJOR` — breaking API changes
+- `MINOR` — backward-compatible features
+- `PATCH` — backward-compatible fixes
+
+### Release Branches
+
+```
+release/1.2.0  →  QA  →  merge to main  →  tag v1.2.0
+```
+
+1. Cut `release/X.Y.Z` from `main`.
+2. Only bug fixes on release branch.
+3. Merge to `main`; tag `vX.Y.Z`.
+4. Deploy tagged commit to production.
+
+### Hotfixes
+
+```
+hotfix/PROJ-999-critical-fix  →  main  →  tag v1.2.1
+                             →  release/1.2.0 (if active)
+```
+
+## Protected Branch Rules
+
+`main` must enforce:
+- Required PR reviews
+- Required status checks (CI)
+- No direct pushes
+- Linear history (optional, team preference)
+
+## .gitignore Essentials
+
+```
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+*.sqlite3
+.coverage
+htmlcov/
+.pytest_cache/
+```
+
+## Agent (Cursor) Rules
+
+- Cloud Agents work on `cursor/<ticket>-<summary>` branches only.
+- Never push to `main` or `release/*`.
+- One PR per logical task.
+- Run tests before pushing.
+
+## Forbidden
+
+- `git push --force` on shared branches
+- Committing secrets or credentials
+- `git commit --no-verify` unless explicitly approved
+- Large binary files without LFS
+- Mixing unrelated changes in one PR

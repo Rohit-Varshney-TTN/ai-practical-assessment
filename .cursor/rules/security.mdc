@@ -1,0 +1,151 @@
+---
+description: Security standards covering OWASP, auth, data protection, and secure defaults
+alwaysApply: true
+---
+
+# Security Standards
+
+## OWASP Top 10 Alignment
+
+Every change must consider:
+
+1. **Broken access control** — enforce permissions server-side on every endpoint.
+2. **Cryptographic failures** — TLS in transit; strong hashing at rest.
+3. **Injection** — parameterized queries only; validate and sanitize all input.
+4. **Insecure design** — threat-model new features; fail closed.
+5. **Security misconfiguration** — hardened production settings; no default creds.
+6. **Vulnerable components** — dependency scanning in CI.
+7. **Authentication failures** — rate limit auth; MFA where required.
+8. **Data integrity failures** — sign tokens; verify webhook signatures.
+9. **Logging failures** — log security events; never log secrets.
+10. **SSRF** — validate outbound URLs; allowlist destinations.
+
+## Authentication
+
+- Passwords hashed with Django's `PBKDF2` default or Argon2 (`ARGON2` preferred if configured).
+- Minimum password length: 12 characters; check against common password lists.
+- JWT access tokens: short TTL (15 min); refresh tokens: longer (7 days), rotatable.
+- Store refresh tokens hashed server-side if persisted.
+- Invalidate sessions/tokens on password change.
+- Account lockout after repeated failed logins (rate limit + temporary lock).
+
+## Authorization
+
+- Deny by default; explicit `permission_classes` on every view.
+- Object-level checks: user can only access resources in their tenant/organization.
+- Never trust `user_id` from request body — use `request.user`.
+- Admin actions require `is_staff` or role-based permissions (RBAC).
+
+## CSRF
+
+- Enabled for session-based browser auth (`CsrfViewMiddleware`).
+- Frontend sends `X-CSRFToken` from cookie on mutating requests with session auth.
+- JWT-authenticated API endpoints: use `JWTAuthentication` without `SessionAuthentication` to avoid CSRF on token-only clients.
+- `CSRF_TRUSTED_ORIGINS` set explicitly in production.
+
+## CORS
+
+```python
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS")  # explicit list only
+CORS_ALLOW_CREDENTIALS = True  # only if using cookies
+```
+
+- Never `CORS_ALLOW_ALL_ORIGINS = True` in production.
+- Allow only required methods and headers.
+
+## SQL Injection Prevention
+
+- Django ORM and parameterized raw queries only.
+- `RawSQL` and `cursor.execute` must use `%s` placeholders — never f-strings or `.format()`.
+- `django-filter` and DRF serializers validate input types before query construction.
+
+## XSS Prevention
+
+- React escapes by default — do not use `dangerouslySetInnerHTML` without DOMPurify.
+- API returns JSON with `Content-Type: application/json`.
+- `SECURE_BROWSER_XSS_FILTER = True`; `X-Content-Type-Options: nosniff`.
+- Content Security Policy headers via middleware or reverse proxy.
+
+## Secret Management
+
+- All secrets in environment variables or secrets manager.
+- `.env` in `.gitignore`; `.env.example` without real values.
+- Rotate: DB passwords, `SECRET_KEY`, JWT signing keys, API keys on compromise.
+- `SECRET_KEY` unique per environment; minimum 50 random characters.
+
+## Password Handling
+
+- Never log passwords, hashes, or reset tokens.
+- Password reset tokens: single-use, time-limited, cryptographically random.
+- Return generic message on reset request ("If account exists, email sent") — no user enumeration.
+- Password fields: `write_only=True` in serializers; never in responses.
+
+## JWT Security
+
+- Sign with strong algorithm (`HS256` minimum; prefer `RS256` for multi-service).
+- Validate `exp`, `iss`, `aud` claims.
+- Do not store sensitive data in JWT payload — it is base64, not encrypted.
+- HTTPS required for token transmission.
+
+## Encryption
+
+- TLS 1.2+ for all external traffic.
+- Encrypt sensitive fields at rest (PII, tokens) with field-level encryption when required by policy.
+- Use `secrets` module for token generation, not `random`.
+
+## File Uploads
+
+- Validate file type by content (magic bytes), not extension alone.
+- Max file size enforced server-side.
+- Store in object storage (S3/GCS), not local filesystem in production.
+- Serve downloads through signed URLs with expiration.
+- Scan uploads for malware if policy requires.
+
+## API Security
+
+- Rate limiting on all public and auth endpoints.
+- Input validation on every field; reject unexpected fields (`extra_kwargs` / strict serializers).
+- `ALLOWED_HOSTS` explicitly set — never `*` in production.
+- Disable browsable API in production: `DEFAULT_RENDERER_CLASSES = ["rest_framework.renderers.JSONRenderer"]`.
+
+## Production Django Settings
+
+```python
+DEBUG = False
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_HSTS_SECONDS = 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+```
+
+## Logging Security
+
+- Never log: passwords, tokens, API keys, credit card numbers, full SSN.
+- Mask PII in logs: `user@***.com`, last-4 only.
+- Security events at WARNING+: failed logins, permission denied, invalid tokens.
+
+## PII Handling
+
+- Collect minimum necessary PII.
+- Support data export and deletion per privacy policy.
+- Soft-deleted user PII anonymized after retention period.
+- Separate PII access audit trail for compliance.
+
+## Dependency Security
+
+- Run `pip-audit` / `npm audit` in CI; block merge on critical CVEs.
+- Pin dependencies; review new packages for maintenance and license.
+
+## Forbidden Patterns
+
+```python
+# NEVER
+eval(user_input)
+DEBUG = True  # in production
+CORS_ALLOW_ALL_ORIGINS = True  # in production
+password = "hardcoded-secret"
+query = f"SELECT * FROM users WHERE id = {user_id}"
+```

@@ -1,0 +1,157 @@
+---
+description: Code review expectations for readability, security, performance, and quality
+alwaysApply: true
+---
+
+# Code Review Standards
+
+## Reviewer Mindset
+
+- Review the change, not the author.
+- Ask clarifying questions before requesting changes when intent is unclear.
+- Approve when the code is **correct, safe, and maintainable** — not when it's perfect.
+- Block on: security issues, missing tests for behavior changes, data loss risk, breaking changes without versioning.
+
+## What to Review
+
+### 1. Readability
+
+- [ ] Code intent is clear without excessive comments
+- [ ] Naming matches project conventions (`project.mdc`)
+- [ ] Functions are small and single-purpose
+- [ ] No unnecessary abstraction or indirection
+- [ ] Control flow is flat; deep nesting refactored
+
+Ask: *Can a new team member understand this in 5 minutes?*
+
+### 2. Maintainability
+
+- [ ] Business logic in services, not views/serializers (`backend.mdc`)
+- [ ] UI components are presentation-focused (`frontend.mdc`)
+- [ ] No duplicated logic that should be extracted (or justified if repeated twice)
+- [ ] Layer boundaries respected: API → Service → Selector → Model
+- [ ] Changes are minimal and scoped to the task
+
+Ask: *Will this be easy to change in 6 months?*
+
+### 3. Security
+
+- [ ] Authentication and authorization on every endpoint
+- [ ] Input validated server-side; no trust in client data
+- [ ] No secrets, tokens, or credentials in code
+- [ ] SQL parameterized; no raw string interpolation
+- [ ] CORS/CSRF correctly configured for the change
+- [ ] File uploads validated; no path traversal
+- [ ] Sensitive data not logged (`logging.mdc`, `security.mdc`)
+
+Ask: *How would an attacker abuse this?*
+
+### 4. Performance
+
+- [ ] List endpoints paginated
+- [ ] Selectors use `select_related` / `prefetch_related` where needed
+- [ ] No N+1 queries introduced
+- [ ] No unbounded queries or in-memory filtering of large datasets
+- [ ] Expensive work offloaded to Celery where appropriate
+- [ ] Frontend: no unnecessary re-renders; large lists virtualized
+
+Ask: *What happens at 10x current data volume?*
+
+### 5. Testing
+
+- [ ] Behavior changes have corresponding tests
+- [ ] Tests assert behavior, not implementation
+- [ ] Happy path and key error paths covered
+- [ ] Permission and auth cases tested for new endpoints
+- [ ] Tests are deterministic and fast
+
+Ask: *Would a regression be caught before production?*
+
+### 6. Documentation
+
+- [ ] Public APIs documented in OpenAPI
+- [ ] Non-obvious service logic has docstrings
+- [ ] README / `.env.example` updated if setup changed
+- [ ] CHANGELOG updated for user-facing changes
+- [ ] Migration notes for significant schema changes
+
+### 7. Backwards Compatibility
+
+- [ ] API changes are additive or versioned (`/api/v2/`)
+- [ ] Database migrations are safe for zero-downtime deploy
+- [ ] Removed fields deprecated before deletion
+- [ ] Frontend handles old and new API during rollout if needed
+
+Ask: *Can we deploy backend and frontend independently?*
+
+## Review Comments
+
+### Format
+
+```
+[nit] Consider renaming X to Y for clarity.
+[question] Why was approach A chosen over B?
+[blocking] Missing permission check — any user can access other orgs' data.
+[suggestion] This could use prefetch_related to avoid N+1.
+```
+
+- `[blocking]` — must fix before merge.
+- `[suggestion]` — recommended, author decides.
+- `[nit]` — optional style preference; don't block.
+
+### Tone
+
+- Be specific: point to file and line; suggest fix.
+- Explain **why**, not just **what**.
+- Praise good patterns when you see them.
+
+## Author Responsibilities
+
+- Keep PRs small (< 400 lines when possible).
+- Write a clear PR description with test plan.
+- Self-review before requesting review.
+- Respond to every comment — resolve or explain.
+- Push fixes as new commits; squash on merge.
+
+## Agent (Cursor) PR Checklist
+
+When an AI agent opens a PR, verify:
+
+- [ ] Branch is `cursor/<ticket>-<summary>`, not `main`
+- [ ] No unrelated changes or drive-by refactors
+- [ ] Tests pass in CI
+- [ ] No `print()` statements
+- [ ] No hardcoded secrets
+- [ ] Business logic not in views/serializers
+
+## Auto-Reject Patterns
+
+Reject immediately if present:
+
+```python
+eval(request.data["code"])
+password = "admin123"
+User.objects.raw(f"SELECT * FROM users WHERE id = {pk}")
+DEBUG = True  # in production settings
+```
+
+```typescript
+dangerouslySetInnerHTML={{ __html: userContent }}
+localStorage.setItem("token", accessToken)  // without team approval
+```
+
+## Approval Criteria
+
+Approve when ALL are true:
+
+1. Solves the stated problem correctly
+2. Tests cover the change adequately
+3. No security or data integrity concerns
+4. Follows project architecture and conventions
+5. Documentation updated where required
+6. CI green
+
+## Post-Merge
+
+- Monitor logs and metrics for 24h after production deploy of significant changes.
+- Rollback plan documented for migrations and breaking changes.

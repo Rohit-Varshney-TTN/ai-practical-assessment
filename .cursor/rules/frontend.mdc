@@ -1,0 +1,222 @@
+---
+description: React 19 and Vite frontend architecture, patterns, and conventions
+globs: frontend/**/*.{ts,tsx,js,jsx}
+alwaysApply: false
+---
+
+# Frontend Standards (React 19 + Vite)
+
+## Component Architecture
+
+- **Functional components only** — no class components.
+- **Presentation vs container:**
+  - `components/` — dumb, reusable UI; props in, JSX out; no data fetching.
+  - `features/<name>/` — feature-specific components that compose hooks and presentation components.
+- One primary component per file; colocate styles, types, and tests.
+- Prefer composition over prop drilling deeper than two levels.
+
+```
+features/users/
+├── components/
+│   ├── UserList.tsx
+│   └── UserListItem.tsx
+├── hooks/
+│   └── useUsers.ts
+├── api/
+│   └── usersApi.ts
+└── types/
+    └── user.ts
+```
+
+## Folder Structure
+
+```
+frontend/src/
+├── api/              # Shared HTTP client, interceptors, base types
+├── components/       # Shared UI primitives (Button, Modal, Input)
+│   └── ui/
+├── features/         # Feature modules (domain-specific)
+├── hooks/            # Shared hooks (useDebounce, useMediaQuery)
+├── layouts/          # Page shells (AppLayout, AuthLayout)
+├── pages/            # Route entry components (thin wrappers)
+├── routes/           # Router config, guards, lazy imports
+├── types/            # Shared TypeScript types
+├── utils/            # Pure utility functions
+└── main.tsx
+```
+
+## Hooks
+
+- Extract stateful logic into `use<Name>` hooks.
+- Hooks may call API functions and other hooks; they must not render JSX.
+- Follow Rules of Hooks — only call at top level of components or other hooks.
+- Return stable shapes: `{ data, error, isLoading, refetch }` for async hooks.
+
+```typescript
+export function useUsers() {
+  const [state, setState] = useState<AsyncState<User[]>>({ status: "idle" });
+  // fetch via usersApi.list(), handle abort on unmount
+  return state;
+}
+```
+
+## Context
+
+- Use context sparingly for truly global state: auth session, theme, locale.
+- Split contexts by concern — never one mega-context.
+- Provide custom hooks: `useAuth()` throws if used outside `AuthProvider`.
+- Avoid context for high-frequency updates; prefer component state or a dedicated store.
+
+## State Management
+
+- **Local state** — default for UI-only concerns.
+- **Server state** — fetch via API layer; use TanStack Query (React Query) when async caching is needed.
+- **Global client state** — Zustand or Context for auth/UI preferences only.
+- Do not duplicate server data in global stores; single source of truth is the API.
+
+## API Layer
+
+```typescript
+// api/client.ts
+const client = axios.create({ baseURL: import.meta.env.VITE_API_URL });
+
+// features/users/api/usersApi.ts
+export const usersApi = {
+  list: (params?: UserListParams) => client.get<PaginatedResponse<User>>("/v1/users/", { params }),
+  create: (data: CreateUserPayload) => client.post<User>("/v1/users/", data),
+};
+```
+
+- All HTTP calls go through `api/` — never fetch from components directly.
+- Centralize auth header injection and error normalization in interceptors.
+- Map API errors to typed `ApiError` with `code`, `message`, `fieldErrors`.
+- Use env vars: `import.meta.env.VITE_*` — never hardcode API URLs.
+
+## Routing
+
+- React Router v7+ with `createBrowserRouter`.
+- Lazy-load page components: `const UsersPage = lazy(() => import("../pages/UsersPage"))`.
+- Route guards as wrapper components checking auth before rendering children.
+- Define routes in `routes/index.tsx`; pages stay thin.
+
+## Layouts
+
+- `layouts/AppLayout.tsx` — nav, sidebar, outlet.
+- `layouts/AuthLayout.tsx` — centered card for login/register.
+- Layouts handle structure only — no business data fetching.
+
+## Forms
+
+- Use React Hook Form + Zod (or similar) for validation.
+- Validation schemas in `features/<name>/schemas/`.
+- Display field errors from API `fieldErrors` map.
+- Disable submit while `isSubmitting`; show loading state on button.
+- Never trust client validation alone — server validates everything.
+
+## Accessibility
+
+- Use semantic HTML: `button`, `nav`, `main`, `label`, `fieldset`.
+- Every input has an associated `<label>` or `aria-label`.
+- Keyboard navigable: focus management in modals, visible focus rings.
+- `aria-live` regions for async feedback.
+- Color contrast WCAG AA minimum; do not rely on color alone for status.
+- Run `eslint-plugin-jsx-a11y` in CI.
+
+## Styling
+
+- Use one system project-wide (Tailwind CSS or CSS Modules) — do not mix arbitrarily.
+- Design tokens for colors, spacing, typography in a central theme file.
+- No inline styles except dynamic values (e.g., calculated width).
+- Responsive mobile-first breakpoints.
+
+## Performance Optimization
+
+- `React.memo` only when profiling shows unnecessary re-renders.
+- `useMemo` / `useCallback` for expensive computations and stable references passed to memoized children — not by default.
+- Virtualize long lists (`@tanstack/react-virtual`).
+- Images: explicit `width`/`height`, lazy load below fold, modern formats (WebP).
+
+## Lazy Loading
+
+- Route-level code splitting via `React.lazy` + `Suspense`.
+- Show meaningful fallback skeletons, not blank screens.
+- Preload critical routes on hover/focus when appropriate.
+
+## Memoization
+
+- Profile before optimizing.
+- Memoize selectors in React Query `select` option.
+- Avoid creating new object/array literals in JSX props on every render when child is memoized.
+
+## Code Splitting
+
+- Vite handles chunk splitting; use dynamic `import()` for heavy libraries (charts, editors).
+- Keep initial bundle lean; audit with `rollup-plugin-visualizer`.
+
+## Error Boundaries
+
+```typescript
+// components/ErrorBoundary.tsx
+class ErrorBoundary extends Component<Props, State> {
+  static getDerivedStateFromError(error: Error) { return { hasError: true, error }; }
+  render() {
+    if (this.state.hasError) return <ErrorFallback error={this.state.error} onRetry={...} />;
+    return this.props.children;
+  }
+}
+```
+
+- Wrap route segments and critical widgets.
+- Log errors to monitoring service in `componentDidCatch`.
+- API errors are not caught by error boundaries — handle in hooks/components.
+
+## Reusable Components
+
+- `components/ui/` — atomic primitives with variant props, no domain knowledge.
+- Props API: prefer explicit props over `...rest` sprawl; document required vs optional.
+- Forward refs on inputs and buttons for form library compatibility.
+
+## TypeScript-Ready Patterns
+
+- Use `.tsx` / `.ts` for all new code even if project starts in JS.
+- Define props interfaces: `interface ButtonProps { variant: "primary" | "secondary"; ... }`.
+- Avoid `any`; use `unknown` and narrow.
+- Shared API types mirror backend serializers; generate from OpenAPI when available.
+- Strict mode: `"strict": true` in `tsconfig.json`.
+
+## Import Organization
+
+```typescript
+// 1. React / external libraries
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+// 2. Absolute internal aliases (@/)
+import { Button } from "@/components/ui/Button";
+
+// 3. Relative feature imports
+import { usersApi } from "../api/usersApi";
+import type { User } from "../types/user";
+```
+
+- Configure `@/` alias in `vite.config.ts` and `tsconfig.json`.
+- No circular imports; features must not import from sibling features — use shared `components/` or `api/`.
+
+## Forbidden Patterns
+
+```tsx
+// BAD — data fetching in presentation component
+function UserCard({ userId }: { userId: string }) {
+  const [user, setUser] = useState(null);
+  useEffect(() => { fetch(`/api/users/${userId}`)... }, [userId]);
+}
+
+// GOOD — hook handles data, component renders
+function UserCard({ user }: { user: User }) {
+  return <Card>{user.name}</Card>;
+}
+```
+
+- No business logic in shared `components/ui/`.
+- No `dangerouslySetInnerHTML` without sanitization.
+- No storing tokens in `localStorage` if XSS risk is unacceptable — prefer httpOnly cookies when backend supports it.

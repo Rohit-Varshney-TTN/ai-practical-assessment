@@ -1,0 +1,214 @@
+---
+description: Global engineering standards, architecture, workflow, and production readiness for this project
+alwaysApply: true
+---
+
+# Project Engineering Standards
+
+## Stack
+
+- **Backend:** Python 3.14, Django 5, Django REST Framework, PostgreSQL
+- **Frontend:** React 19, Vite
+- **Infrastructure:** Docker, Docker Compose, Git
+- Use latest stable versions unless a ticket explicitly pins a version.
+
+## Coding Philosophy
+
+1. **Correctness first** — behavior must match requirements and existing contracts.
+2. **Minimal diff** — change only what the task requires; no drive-by refactors.
+3. **Explicit over clever** — readable code beats clever abstractions.
+4. **Fail fast, fail loud** — validate early; surface actionable errors.
+5. **Production mindset** — every change should be deployable, observable, and reversible.
+
+## Architecture Principles
+
+### Clean Architecture (layered)
+
+```
+API (views/serializers) → Services → Selectors/Repositories → Models → Database
+```
+
+- **Models:** schema, constraints, simple properties only.
+- **Selectors:** read/query logic; return QuerySets or domain objects; no side effects.
+- **Services:** write logic, orchestration, transactions, external calls.
+- **API layer:** HTTP concerns only — auth, serialization, status codes, pagination.
+
+**Business logic must never live in views or serializers.**
+
+### SOLID
+
+- **S**ingle responsibility per module/class/function.
+- **O**pen for extension via composition, not inheritance hierarchies.
+- **L**iskov: subtypes must honor parent contracts.
+- **I**nterface segregation: small, focused protocols and service interfaces.
+- **D**ependency inversion: depend on abstractions at boundaries (e.g., inject services in tests).
+
+### DRY, KISS, YAGNI
+
+- Extract duplication only when a pattern repeats **three or more times** or hides a real bug risk.
+- Prefer straightforward solutions; avoid frameworks-within-frameworks.
+- Do not build for hypothetical future requirements.
+
+## Project Organization
+
+```
+/
+├── backend/
+│   ├── config/                 # Django project (settings, urls, wsgi, asgi)
+│   ├── apps/
+│   │   └── <app_name>/
+│   │       ├── models/
+│   │       ├── selectors/
+│   │       ├── services/
+│   │       ├── api/
+│   │       │   ├── serializers/
+│   │       │   ├── views/
+│   │       │   └── urls.py
+│   │       ├── admin.py
+│   │       ├── migrations/
+│   │       └── tests/
+│   ├── manage.py
+│   └── requirements/
+│       ├── base.txt
+│       ├── dev.txt
+│       └── prod.txt
+├── frontend/
+│   └── src/
+│       ├── api/
+│       ├── components/
+│       ├── features/
+│       ├── hooks/
+│       ├── layouts/
+│       ├── pages/
+│       ├── routes/
+│       ├── types/
+│       └── utils/
+├── docker/
+├── docker-compose.yml
+├── docker-compose.prod.yml
+└── .env.example
+```
+
+- One Django app per bounded context; avoid monolithic `core` apps.
+- Feature code lives under `frontend/src/features/<feature>/`.
+- Shared UI primitives live under `frontend/src/components/`.
+
+## Naming Conventions
+
+| Area | Convention | Example |
+|------|------------|---------|
+| Python modules | `snake_case` | `user_service.py` |
+| Python classes | `PascalCase` | `CreateUserService` |
+| Python functions | `snake_case` | `get_active_users` |
+| Django apps | `snake_case`, singular noun | `billing` |
+| React components | `PascalCase` | `UserProfileCard.tsx` |
+| React hooks | `use` prefix | `useAuth.ts` |
+| Files (frontend) | match export; components `PascalCase` | `LoginForm.tsx` |
+| API URLs | `kebab-case`, plural nouns | `/api/v1/user-profiles/` |
+| Env vars | `SCREAMING_SNAKE_CASE` | `DATABASE_URL` |
+| Branches | `cursor/<ticket>-<summary>` or `feature/<ticket>-<summary>` | `cursor/123-add-auth` |
+
+## Dependency Management
+
+- Pin direct dependencies in `requirements/*.txt` with compatible version ranges.
+- Regenerate lockfiles when adding or upgrading packages; commit lockfile changes with the dependency PR.
+- Do not add dependencies without justification in the PR description.
+- Prefer stdlib and Django/DRF built-ins before third-party packages.
+- Frontend: use `package.json` with exact or caret ranges per team policy; commit `package-lock.json`.
+
+## Environment Configuration
+
+- Never commit `.env`, secrets, or local overrides.
+- Maintain `.env.example` with every required variable (no real values).
+- Settings split: `config/settings/base.py`, `development.py`, `production.py`, `test.py`.
+- Read config from environment via `django-environ` or `os.environ`; no hardcoded environment-specific values in code.
+- Feature flags via environment variables or a dedicated settings module — not scattered `if DEBUG` branches in business logic.
+
+## Secrets Management
+
+- Secrets live in environment variables or a secrets manager — never in source, tests, logs, or Docker image layers.
+- Rotate credentials immediately if accidentally committed; do not amend history on shared branches without team approval.
+- Use different credentials per environment.
+
+## Error Handling
+
+- Catch exceptions only where you can recover or translate to a domain error.
+- Never swallow exceptions silently.
+- API errors use a consistent envelope (see `api.mdc`).
+- Services raise domain-specific exceptions; views map them to HTTP responses.
+- Frontend: use error boundaries for render failures; handle API errors at the call site with user-visible messages.
+
+## Logging Policy
+
+- Use structured logging (see `logging.mdc`); **never `print()`** for application logging.
+- Log at appropriate levels; include request/correlation IDs in request-scoped code.
+- Never log secrets, tokens, passwords, or full PII.
+
+## Documentation Expectations
+
+- Update `README.md` when setup, commands, or architecture change.
+- Public APIs require OpenAPI schema accuracy and docstrings on non-obvious service functions.
+- Architecture decisions go in `architecture.md`; schema notes in `data-model.md`.
+- See `documentation.mdc` for full standards.
+
+## Code Comments
+
+- Code should be self-explanatory; comments explain **why**, not **what**.
+- Do not leave commented-out code — delete it (Git preserves history).
+- TODO comments require a ticket reference: `# TODO(PROJ-123): reason`.
+
+## Pull Request Standards
+
+- One logical change per PR; keep diffs reviewable (< 400 lines preferred).
+- PR description: summary, motivation, test plan, screenshots for UI changes.
+- All CI checks must pass before merge.
+- No direct pushes to `main` or `release/*`.
+- See `git.mdc` and `code-review.mdc`.
+
+## Commit Standards
+
+Use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<scope>): <imperative summary>
+
+[optional body]
+
+[optional footer: BREAKING CHANGE, Closes #123]
+```
+
+Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`, `build`.
+
+Examples:
+- `feat(auth): add JWT refresh endpoint`
+- `fix(billing): prevent duplicate invoice creation`
+
+## Development Workflow
+
+1. Branch from latest `main`.
+2. Implement with tests for behavior changes.
+3. Run linters, type checks, and tests locally (or via Docker).
+4. Open PR; address review feedback.
+5. Squash-merge or merge per team policy; delete branch after merge.
+
+Local commands (via Docker when possible):
+```bash
+docker compose up -d
+docker compose exec backend python manage.py test
+docker compose exec frontend npm run test
+```
+
+## Production Readiness Checklist
+
+Before marking work complete, verify:
+
+- [ ] Behavior covered by tests (unit + integration where appropriate)
+- [ ] Migrations are reversible or have a documented rollback plan
+- [ ] No secrets, debug flags, or `print()` in committed code
+- [ ] Logging uses structured format; no sensitive data logged
+- [ ] API changes are backward compatible or versioned
+- [ ] Database queries are optimized (no N+1; see `performance.mdc`)
+- [ ] Security implications reviewed (auth, input validation, CSRF/CORS)
+- [ ] Environment variables documented in `.env.example`
+- [ ] README or API docs updated if user-facing behavior changed
+- [ ] Docker images build and health checks pass

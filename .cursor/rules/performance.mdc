@@ -1,0 +1,215 @@
+---
+description: Performance optimization for database queries, caching, and frontend rendering
+globs: "**/*.{py,ts,tsx}"
+alwaysApply: false
+---
+
+# Performance Standards
+
+## Performance Mindset
+
+- Measure before optimizing — profile, don't guess.
+- Set budgets: API p95 < 200ms for reads, < 500ms for writes; LCP < 2.5s.
+- Optimize hot paths first: list endpoints, dashboards, auth flows.
+
+## Avoiding N+1 Queries
+
+N+1 is the most common backend performance bug. Eliminate in selectors.
+
+```python
+# BAD — N+1 in serializer loop
+users = User.objects.all()
+# Serializer accesses user.organization.name per row
+
+# GOOD — selector prefetches
+def get_users_with_organization():
+    return User.objects.select_related("organization").all()
+```
+
+- Enable `django-debug-toolbar` or `nplusone` in development.
+- CI: use `assertNumQueries` in critical API tests.
+
+```python
+with self.assertNumQueries(3):
+    response = self.client.get("/api/v1/orders/")
+```
+
+## select_related
+
+- Use for **ForeignKey** and **OneToOne** (SQL JOIN).
+- Apply in selectors, not views.
+
+```python
+Order.objects.select_related("customer", "shipping_address")
+```
+
+## prefetch_related
+
+- Use for **ManyToMany** and reverse **ForeignKey** (separate queries).
+
+```python
+Organization.objects.prefetch_related(
+    Prefetch("members", queryset=User.objects.filter(is_active=True))
+)
+```
+
+- Use custom `Prefetch` objects to filter prefetched relations.
+
+## only / defer
+
+- `only("id", "email")` on wide tables when few fields needed.
+- Do not `only()` then access undeferred fields — triggers extra queries.
+
+## Pagination
+
+- **Always** paginate list endpoints — never return unbounded collections.
+- Default page size 25; max 100.
+- Keyset pagination for feeds > 100k rows:
+
+```python
+# ?cursor=<last_id>&limit=25
+Order.objects.filter(id__gt=cursor).order_by("id")[:limit]
+```
+
+## Database Indexes
+
+- Every field in `filter()`, `order_by()`, and FK must be indexed — see `database.mdc`.
+- Use `EXPLAIN ANALYZE` on queries > 50ms.
+- Partial indexes for filtered queries on large tables.
+
+## Caching
+
+### When to Cache
+
+- Expensive read queries with acceptable staleness (config, reference data).
+- Computed aggregates refreshed periodically.
+
+### When Not to Cache
+
+- User-specific data with frequent updates.
+- Financial balances without invalidation strategy.
+
+### Patterns
+
+```python
+def get_organization_stats(*, org_id: UUID) -> dict:
+    cache_key = f"org_stats:{org_id}"
+    stats = cache.get(cache_key)
+    if stats is None:
+        stats = _compute_stats(org_id)
+        cache.set(cache_key, stats, timeout=300)
+    return stats
+
+# Invalidate in service after write
+def update_member(...):
+    ...
+    cache.delete(f"org_stats:{org_id}")
+```
+
+- Redis via `django-redis` for production.
+- `LocMemCache` only in development/tests.
+- Cache keys namespaced: `{app}:{entity}:{id}`.
+
+## Query Anti-Patterns
+
+```python
+# BAD
+len(User.objects.all())          # loads all rows
+list(User.objects.all())[:10]    # loads all, slices in Python
+User.objects.filter(id__in=ids)  # without index on id
+for u in users:
+    u.orders.count()             # N+1
+
+# GOOD
+User.objects.count()
+User.objects.all()[:10]
+User.objects.filter(id__in=ids)  # with index
+users = User.objects.prefetch_related("orders")
+```
+
+## Bulk Operations
+
+```python
+User.objects.bulk_create(users, batch_size=500)
+User.objects.bulk_update(users, ["status"], batch_size=500)
+```
+
+- Use in services for imports and batch processing.
+- `bulk_create` does not call `save()` signals — handle side effects explicitly.
+
+## Async / Celery
+
+- Offload slow I/O: email, PDF generation, external API calls, report generation.
+- API returns `202 Accepted` with job ID for long operations.
+- Do not block request thread on external services.
+
+## Frontend Rendering Optimization
+
+- Avoid unnecessary re-renders: stabilize callbacks passed to memoized children.
+- Virtualize lists > 50 items.
+- Debounce search inputs (300ms default).
+- Images: lazy load, responsive `srcset`, WebP/AVIF.
+
+## Lazy Loading
+
+```typescript
+const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
+
+<Suspense fallback={<PageSkeleton />}>
+  <AdminDashboard />
+</Suspense>
+```
+
+- Route-level splitting for all non-critical pages.
+- Dynamic import for heavy libs: charts, rich text editors.
+
+## Bundle Optimization
+
+- Analyze: `npm run build -- --report` or `rollup-plugin-visualizer`.
+- Tree-shake: import specific functions `import { debounce } from "lodash-es"`.
+- Target: initial JS < 200KB gzipped.
+- Vite `manualChunks` for vendor splitting when needed.
+
+## Memoization (React)
+
+```typescript
+const sortedItems = useMemo(
+  () => items.sort((a, b) => a.name.localeCompare(b.name)),
+  [items],
+);
+```
+
+- `useMemo` / `useCallback` after profiling shows wasted renders.
+- `React.memo` on expensive pure components receiving stable props.
+
+## API Client Performance
+
+- Request deduplication via React Query.
+- Stale-while-revalidate for reference data.
+- Optimistic updates for snappy UX on mutations (with rollback on error).
+
+## Profiling Tools
+
+| Layer | Tool |
+|-------|------|
+| Django queries | django-debug-toolbar, silk, nplusone |
+| Python CPU | py-spy, cProfile |
+| PostgreSQL | EXPLAIN ANALYZE, pg_stat_statements |
+| React | React DevTools Profiler |
+| Bundle | vite-bundle-visualizer |
+| Production | APM (Datadog, Sentry Performance) |
+
+## Performance Regression Prevention
+
+- Benchmark critical endpoints in CI (optional threshold alerts).
+- `assertNumQueries` on top 10 API tests.
+- Lighthouse CI on frontend for Core Web Vitals.
+- Load test before major releases (k6, locust).
+
+## Forbidden
+
+- Unpaginated list endpoints
+- `select *` on tables with JSONB/TEXT heavy columns when not needed
+- Synchronous external HTTP in request cycle for non-critical paths
+- Caching without invalidation strategy
+- Premature `React.memo` everywhere without profiling

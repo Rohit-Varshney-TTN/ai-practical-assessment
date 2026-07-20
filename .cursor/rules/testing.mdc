@@ -1,0 +1,210 @@
+---
+description: Testing standards for backend, frontend, and CI quality gates
+globs: "**/{test,tests}/**/*"
+alwaysApply: false
+---
+
+# Testing Standards
+
+## Philosophy
+
+- Tests prove behavior, not implementation details.
+- Every bug fix includes a regression test.
+- Tests must be deterministic — no order dependence, no real network/time.
+- Fast unit tests run on every commit; slow integration tests in CI.
+
+## Arrange-Act-Assert (AAA)
+
+```python
+def test_create_user_raises_on_duplicate_email():
+    # Arrange
+    create_user(email="a@b.com", password="securepass123!")
+
+    # Act & Assert
+    with pytest.raises(UserAlreadyExistsError):
+        create_user(email="a@b.com", password="otherpass456!")
+```
+
+```typescript
+it("disables submit while loading", async () => {
+  // Arrange
+  render(<LoginForm />);
+
+  // Act
+  await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+  // Assert
+  expect(screen.getByRole("button")).toBeDisabled();
+});
+```
+
+## Backend Tests
+
+### Unit Tests
+
+- Location: `apps/<app>/tests/test_services.py`, `test_selectors.py`.
+- No database when testing pure logic; use `pytest` fixtures for DB when needed.
+- Mock external services (email, payment) at service boundary.
+
+### Integration Tests
+
+- Test service + database together with real PostgreSQL (or test DB).
+- Roll back transactions per test: `@pytest.mark.django_db(transaction=True)`.
+
+### API Tests
+
+```python
+@pytest.mark.django_db
+def test_list_users_returns_paginated(auth_client, users):
+    response = auth_client.get("/api/v1/users/")
+    assert response.status_code == 200
+    assert "results" in response.json()
+    assert len(response.json()["results"]) <= 25
+```
+
+- Use `APIClient` or `pytest` fixtures: `auth_client`, `admin_client`.
+- Assert status code, response shape, and headers — not internal state.
+- Test error envelopes: 400, 401, 403, 404, 409.
+
+### Model Tests
+
+- Constraint enforcement, custom managers, properties.
+- Test soft-delete manager excludes deleted records.
+
+### Serializer Tests
+
+- Valid/invalid input payloads; `raise_exception=True` paths.
+- Ensure write-only fields not in output.
+
+### Service Tests
+
+- Primary test target for business logic.
+- Cover happy path, domain errors, and idempotency.
+
+### Permission Tests
+
+```python
+def test_user_cannot_delete_other_users_organization(api_client, user, other_org):
+    api_client.force_authenticate(user=user)
+    response = api_client.delete(f"/api/v1/organizations/{other_org.id}/")
+    assert response.status_code == 403
+```
+
+### Authentication Tests
+
+- Login success/failure, token refresh, expired token, missing token.
+- Rate limiting on login endpoint.
+
+## Frontend Tests
+
+### Stack
+
+- **Vitest** + **React Testing Library** + **MSW** (Mock Service Worker) for API mocking.
+- `@testing-library/user-event` for interactions.
+
+### Component Tests
+
+- Test behavior visible to users — roles, labels, text.
+- Avoid testing internal state or implementation.
+- Query by accessibility: `getByRole`, `getByLabelText`.
+
+### Hook Tests
+
+- `renderHook` from `@testing-library/react`.
+- Test return values and state transitions.
+
+### Utility Tests
+
+- Pure functions: 100% coverage expected for `utils/`.
+
+### User Interaction Tests
+
+- Full flows: form fill → submit → success/error message.
+- Mock API with MSW handlers per test.
+
+## Fixtures and Factories
+
+### Backend — `factory_boy`
+
+```python
+class UserFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = User
+    email = factory.Sequence(lambda n: f"user{n}@example.com")
+```
+
+- Factories in `apps/<app>/tests/factories.py`.
+- Prefer factories over static fixtures for flexibility.
+
+### Frontend
+
+- Test render helpers: `renderWithProviders(ui, { authUser })`.
+- MSW server setup in `src/test/setup.ts`.
+
+## Mocking
+
+- Mock at boundaries: HTTP clients, email senders, clock.
+- Do not mock the unit under test.
+- Use `freezegun` or `time-machine` for time-dependent logic.
+- `CELERY_TASK_ALWAYS_EAGER = True` in test settings for task assertions.
+
+## Regression Tests
+
+- Name: `test_regression_<ticket>_<description>`.
+- Minimal reproduction of the original bug.
+
+## Smoke Tests
+
+- Post-deploy or CI stage: health endpoints return 200.
+- `docker compose up` + curl `/api/v1/health/ready/`.
+
+## CI Expectations
+
+Pipeline must run:
+
+```bash
+# Backend
+ruff check .
+mypy .
+python manage.py test --parallel
+
+# Frontend
+npm run lint
+npm run test -- --run
+npm run build
+```
+
+- Fail on test failure, lint error, type error, or coverage drop below threshold.
+- Migrations check: `python manage.py makemigrations --check`.
+
+## Coverage Goals
+
+| Area | Minimum |
+|------|---------|
+| Services | 90% |
+| Selectors | 85% |
+| API views | 80% |
+| Serializers | 80% |
+| Models | 75% |
+| Frontend utils | 90% |
+| Frontend features | 70% |
+| **Overall** | **80%** |
+
+- Coverage is a floor, not a ceiling — meaningful assertions required.
+- Exclude migrations, settings, and `__init__.py` from coverage.
+
+## Test Naming
+
+```python
+def test_<unit>_<scenario>_<expected_outcome>():
+```
+
+Examples:
+- `test_create_order_with_insufficient_balance_raises_error`
+- `test_list_invoices_filters_by_status`
+
+## What Not to Test
+
+- Django/DRF framework internals.
+- Third-party library behavior.
+- Trivial getters with no logic.

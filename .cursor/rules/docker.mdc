@@ -1,0 +1,199 @@
+---
+description: Docker and Docker Compose standards for development and production
+globs: "**/{Dockerfile,docker-compose*.yml,.dockerignore,docker/**/*}"
+alwaysApply: false
+---
+
+# Docker Standards
+
+## File Organization
+
+```
+docker/
+├── backend/
+│   ├── Dockerfile
+│   └── entrypoint.sh
+├── frontend/
+│   └── Dockerfile
+└── nginx/
+    └── Dockerfile
+docker-compose.yml          # Development
+docker-compose.prod.yml     # Production overrides
+.dockerignore
+```
+
+## Multi-Stage Builds
+
+### Backend
+
+```dockerfile
+# Stage 1: builder
+FROM python:3.14-slim AS builder
+WORKDIR /app
+RUN pip install --no-cache-dir pip-tools
+COPY backend/requirements/ requirements/
+RUN pip wheel --no-cache-dir -w /wheels -r requirements/prod.txt
+
+# Stage 2: runtime
+FROM python:3.14-slim AS runtime
+RUN useradd --create-home appuser
+WORKDIR /app
+COPY --from=builder /wheels /wheels
+RUN pip install --no-cache-dir /wheels/* && rm -rf /wheels
+COPY backend/ .
+USER appuser
+EXPOSE 8000
+HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/')"
+ENTRYPOINT ["./docker/backend/entrypoint.sh"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+```
+
+### Frontend
+
+```dockerfile
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ .
+RUN npm run build
+
+FROM nginx:alpine AS runtime
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
+EXPOSE 80
+HEALTHCHECK CMD wget -qO- http://localhost/ || exit 1
+```
+
+## Image Optimization
+
+- Use slim/alpine base images appropriate for runtime.
+- Order Dockerfile layers: dependencies before source (cache-friendly).
+- `.dockerignore` must exclude: `.git`, `node_modules`, `__pycache__`, `.env`, `*.pyc`, `dist`, `.venv`.
+- Pin base image digests in production Dockerfiles.
+- Run as non-root user in production images.
+- No secrets in `ARG` or `ENV` at build time.
+
+## Compose Organization (Development)
+
+```yaml
+services:
+  db:
+    image: postgres:17-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+      target: runtime
+    volumes:
+      - ./backend:/app  # dev only — hot reload
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+      target: builder
+    command: npm run dev -- --host
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:8000
+
+volumes:
+  postgres_data:
+```
+
+## Environment Variables
+
+- Use `.env` for local compose; reference via `env_file` or `${VAR}` substitution.
+- Required vars validated at container start in `entrypoint.sh`.
+- Production: inject via orchestrator secrets — not compose files in repo.
+
+## Health Checks
+
+- Every long-running service defines `HEALTHCHECK` in Dockerfile or compose.
+- Backend checks DB in readiness endpoint, not just process liveness.
+- Compose `depends_on: condition: service_healthy` for startup order.
+
+## Networking
+
+- Default bridge network for development.
+- Services reference each other by service name: `db`, `backend`, `redis`.
+- Expose only necessary ports to host (8000, 5173 dev; 80/443 prod).
+- Production: internal network for DB/Redis — not published to host.
+
+## Volumes
+
+- Named volumes for database persistence: `postgres_data`.
+- Bind mounts for development hot reload only — never in production.
+- Backup volume strategy documented for production DB.
+
+## Production vs Development
+
+| Concern | Development | Production |
+|---------|-------------|------------|
+| Code mount | Bind mount | Baked in image |
+| Server | `runserver` / Vite dev | Gunicorn + Nginx |
+| `DEBUG` | `True` | `False` |
+| HTTPS | Optional | Required (TLS termination) |
+| Static files | Django dev | Nginx / Whitenoise + CDN |
+| Migrations | entrypoint.sh | entrypoint.sh (job or init container) |
+
+## Entrypoint Script
+
+```bash
+#!/bin/bash
+set -euo pipefail
+python manage.py migrate --noinput
+exec "$@"
+```
+
+- Wait for DB: use `django-environ` check or `pg_isready` before migrate.
+- Collectstatic in production entrypoint or build stage.
+
+## Security
+
+- Non-root users in all production images.
+- Read-only root filesystem where feasible.
+- No `--privileged` containers.
+- Scan images in CI with Trivy or Docker Scout.
+- Keep base images updated on a schedule.
+
+## Startup Order
+
+1. `db` (healthy)
+2. `redis` (if used, healthy)
+3. `backend` (migrate + start)
+4. `frontend` / `nginx`
+5. `celery` worker (after backend, redis)
+
+## Common Commands
+
+```bash
+docker compose up -d --build
+docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py test
+docker compose logs -f backend
+docker compose down -v  # dev only — destroys DB volume
+```

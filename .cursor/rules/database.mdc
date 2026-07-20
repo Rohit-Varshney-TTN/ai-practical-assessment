@@ -1,0 +1,146 @@
+---
+description: PostgreSQL schema design, migrations, and query standards
+globs: backend/**/{models,migrations}/**/*
+alwaysApply: false
+---
+
+# Database Standards (PostgreSQL)
+
+## Schema Design
+
+- PostgreSQL is the single source of truth; Django ORM is the primary interface.
+- One table per model; use explicit `db_table` only when integrating with legacy schemas.
+- Name tables plural snake_case: `users`, `invoice_line_items`.
+- Columns snake_case; boolean columns prefixed `is_` or `has_`: `is_active`, `has_verified_email`.
+- Use `NOT NULL` by default; nullable only when semantically required.
+- Prefer `TEXT` over `VARCHAR(n)` unless a hard length limit is a domain rule.
+
+## Primary Keys
+
+- Default: `UUID` primary keys (`uuid_generate_v4()` or app-generated UUIDv4).
+- Never expose sequential integer IDs on public APIs.
+- Internal join tables may use composite primary keys.
+
+```python
+id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+```
+
+## Foreign Keys
+
+- Always define `on_delete` explicitly:
+  - `CASCADE` — child has no meaning without parent.
+  - `PROTECT` — prevent accidental deletion (preferred for financial records).
+  - `SET_NULL` — optional relationships; column must be nullable.
+- Index every foreign key column.
+- Use `related_name` that reads naturally: `user.orders`, not `user.order_set`.
+
+## Constraints
+
+- Enforce invariants at the database level, not only in Python:
+
+```python
+class Meta:
+    constraints = [
+        models.UniqueConstraint(
+            fields=["organization", "email"],
+            condition=models.Q(deleted_at__isnull=True),
+            name="uniq_active_user_email_per_org",
+        ),
+        models.CheckConstraint(
+            check=models.Q(amount__gte=0),
+            name="chk_invoice_amount_non_negative",
+        ),
+    ]
+```
+
+- Unique constraints for soft-deleted tables use partial indexes (`condition=Q(deleted_at__isnull=True)`).
+
+## Indexing
+
+- Index columns used in `WHERE`, `JOIN`, `ORDER BY`, and `DISTINCT`.
+- Composite indexes: leading column = most selective filter.
+- Use `GIN` indexes for `JSONB` and full-text search.
+- Avoid over-indexing write-heavy tables — measure with `EXPLAIN ANALYZE`.
+- Name indexes explicitly: `idx_users_org_email`.
+
+## Normalization
+
+- Target 3NF for transactional data; denormalize only with measured read-performance need.
+- Denormalized fields must have a documented update path (service or trigger).
+- Store money as `Decimal` (`NUMERIC(19,4)`), never `float`.
+
+## Soft Deletes
+
+```python
+deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+class ActiveManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+```
+
+- Default manager returns active records only; `all_objects` manager for admin/audit.
+- Soft delete in services: set `deleted_at=timezone.now()`; never hard delete user data without policy.
+- Unique constraints must account for soft deletes (partial unique indexes).
+
+## Audit Fields
+
+Standard on all business tables:
+
+| Field | Type | Purpose |
+|-------|------|---------|
+| `created_at` | `TIMESTAMPTZ` | Record creation |
+| `updated_at` | `TIMESTAMPTZ` | Last modification |
+| `created_by_id` | `UUID FK` | Actor (nullable for system) |
+| `updated_by_id` | `UUID FK` | Last modifier |
+
+- Use `auto_now_add` / `auto_now` in Django; store UTC only (`USE_TZ = True`).
+- Separate `audit_log` table for compliance-critical change history.
+
+## Timestamps
+
+- Always `TIMESTAMPTZ` (Django `DateTimeField` with timezone support).
+- Never use naive datetimes.
+- `effective_at` / `expires_at` for time-bound records.
+
+## Migrations
+
+- Forward-only on production; reversible `RunPython` when feasible.
+- Lock-sensitive migrations (adding `NOT NULL` to large tables) use multi-step:
+  1. Add nullable column
+  2. Backfill in data migration
+  3. Add `NOT NULL` constraint
+- Create indexes `CONCURRENTLY` in raw SQL migrations for large tables (`atomic = False`).
+- Never drop columns in the same release that stops writing to them — deploy read-new first.
+
+## Query Optimization
+
+- Explain slow queries: `EXPLAIN (ANALYZE, BUFFERS)`.
+- Avoid `SELECT *` in raw SQL; ORM `.only()` / `.defer()` for wide tables.
+- Pagination via keyset (cursor) for very large datasets; offset pagination acceptable under 10k rows.
+- Use database-level aggregation, not Python loops over querysets.
+
+## Transactions
+
+- Default isolation: PostgreSQL `READ COMMITTED` (Django default).
+- Use `select_for_update(skip_locked=True)` for job queue patterns.
+- Keep transactions short; batch size limits on bulk operations (e.g., 500 rows).
+
+## Locking
+
+- Understand row-level locks from `select_for_update`.
+- Avoid deadlocks: acquire locks in consistent table order.
+- Use advisory locks (`pg_advisory_xact_lock`) for cross-table uniqueness guarantees sparingly.
+
+## JSON Fields
+
+- Use `JSONField` for semi-structured data that does not need relational queries.
+- Add `GIN` index if filtering on JSON keys.
+- Validate JSON shape in services/serializers, not only at insert.
+
+## Forbidden Patterns
+
+- Raw string SQL interpolation — always parameterized queries.
+- `IntegerField` primary keys on user-facing entities.
+- Hard `DELETE` on regulated data without retention policy.
+- Storing files in BYTEA — use object storage with URL reference.

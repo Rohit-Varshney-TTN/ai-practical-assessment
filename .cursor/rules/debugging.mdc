@@ -1,0 +1,198 @@
+---
+description: Systematic debugging methodology before making code changes
+alwaysApply: true
+---
+
+# Debugging Standards
+
+## Golden Rule
+
+**Identify the root cause before writing a fix.** Do not apply speculative changes hoping something works.
+
+## Debugging Workflow
+
+```
+1. Reproduce → 2. Isolate → 3. Hypothesize → 4. Verify → 5. Fix → 6. Regression test
+```
+
+### Step 1: Reproduce
+
+- Get exact steps, input data, and environment (local, staging, prod).
+- Confirm the bug exists on latest `main` — rule out already-fixed issues.
+- Capture: error message, stack trace, `request_id`, timestamp, user context.
+- Write a failing test if possible **before** fixing.
+
+### Step 2: Isolate
+
+- Narrow scope: which layer fails? (frontend, API, service, DB, external)
+- Binary search: check each layer's input/output.
+- Compare working vs broken cases — what's different?
+- Use git bisect for regressions: `git bisect start` → `bad` → `good`.
+
+```bash
+# Backend
+docker compose logs backend --since 10m | grep <request_id>
+docker compose exec backend python manage.py shell
+
+# Frontend
+Browser DevTools → Network tab → failing request
+React DevTools → component props/state
+```
+
+### Step 3: Hypothesize
+
+- State one hypothesis at a time: *"The 500 is caused by a missing prefetch on `organization`."*
+- Rank hypotheses by likelihood and ease of verification.
+- Do not change code yet — gather evidence.
+
+### Step 4: Verify
+
+- Prove or disprove with minimal instrumentation:
+  - Add temporary DEBUG log with `request_id` (remove before merge unless valuable)
+  - Django shell: replay the exact query or service call
+  - `EXPLAIN ANALYZE` for slow queries
+  - Network tab for API request/response mismatch
+- One variable at a time — don't combine multiple speculative fixes.
+
+### Step 5: Fix
+
+- Apply the **smallest change** that addresses the root cause.
+- Fix at the correct layer:
+  - Validation error → serializer or service
+  - N+1 → selector
+  - UI not updating → frontend state/query invalidation
+  - Permission denied → permission class or selector scope
+- Preserve existing behavior for unaffected code paths.
+
+### Step 6: Regression Test
+
+- Add a test that fails without the fix and passes with it.
+- Name: `test_regression_<ticket>_<description>`.
+- Verify no adjacent tests broken.
+
+## Avoid Speculative Fixes
+
+```python
+# BAD — shotgun debugging
+try:
+    result = do_something()
+except Exception:
+    result = fallback()  # hides real bug
+
+# BAD — unrelated "improvements" in bugfix PR
+def fix_pagination():
+    refactor_entire_module()  # scope creep
+```
+
+```python
+# GOOD — targeted fix with test
+def get_orders(*, user):
+    return (
+        Order.objects
+        .filter(user=user)
+        .select_related("customer")  # root cause: N+1 on customer
+    )
+```
+
+Signs you're speculating:
+- "Let me try adding a try/except"
+- "Maybe it's a race condition" without evidence
+- Multiple unrelated changes in one commit
+- Can't explain why the fix works
+
+**Stop. Gather more data.**
+
+## Preserve Existing Behavior
+
+- Bug fixes must not change documented API contracts unless intentional.
+- Ask: *Who relies on current behavior?*
+- If fix requires behavior change, version the API or communicate breaking change.
+- Feature flags for risky fixes in production.
+
+## Minimize Changes
+
+| Bug Type | Fix Location |
+|----------|--------------|
+| Wrong HTTP status | Exception handler or view mapping |
+| Missing data in response | Selector or output serializer |
+| Validation not firing | Input serializer or service |
+| UI shows stale data | React Query invalidation or state update |
+| Slow endpoint | Selector optimization, index, or cache |
+| Intermittent failure | Race condition in service — add locking |
+
+- One file is better than five; one function better than a new class.
+- Do not refactor surrounding code in a bugfix PR.
+
+## Explain Reasoning Before Large Refactors
+
+If the root cause requires a large change, **stop and explain before implementing:**
+
+1. What is the root cause (with evidence)?
+2. Why a small fix is insufficient?
+3. Proposed approach and alternatives considered?
+4. Impact on existing behavior, migrations, deployments?
+5. Test plan?
+
+Wait for approval before large refactors. A large refactor PR is not a bugfix PR.
+
+## Layer-Specific Debugging
+
+### API Returns 500
+
+1. Find `request_id` in response or logs
+2. Read stack trace in backend logs
+3. Trace: view → serializer → service → selector
+4. Check recent migrations if `ProgrammingError`
+
+### API Returns Unexpected 403/404
+
+1. Confirm auth token valid
+2. Check `permission_classes` on view
+3. Check selector filters (organization scope, soft delete)
+4. Verify object exists: `Model.all_objects.get(id=...)`
+
+### Frontend Shows Wrong Data
+
+1. Network tab: is API response correct?
+2. If API correct → frontend mapping/state bug
+3. If API wrong → backend bug
+4. Check React Query cache/stale data
+
+### Flaky Test
+
+1. Run in isolation: `pytest path/to/test.py::test_name -x --count=20`
+2. Check for: time dependence, ordering, shared state, async race
+3. Use `freezegun`, `transaction=True`, or explicit test isolation
+
+### Docker / Environment
+
+1. `docker compose ps` — all services healthy?
+2. `docker compose logs <service>` — startup errors?
+3. Compare `.env` with `.env.example` — missing vars?
+4. DB migrated? `python manage.py showmigrations`
+
+## Logging During Debug
+
+- Use structured logger at DEBUG level locally — never `print()`.
+- Include `request_id`, relevant IDs, and function name.
+- Remove temporary debug logs before merge unless they add operational value.
+
+## When to Ask for Help
+
+Escalate when:
+- Cannot reproduce after 30 minutes of structured effort
+- Production data corruption suspected
+- Security incident indicators
+- Root cause requires infrastructure or DBA involvement
+
+Provide: reproduction steps, logs with `request_id`, what you've ruled out, hypothesis.
+
+## Debugging Checklist
+
+- [ ] Reproduced reliably
+- [ ] Root cause identified with evidence
+- [ ] Fix is minimal and at the correct layer
+- [ ] Regression test added
+- [ ] No speculative or unrelated changes
+- [ ] Existing behavior preserved (or breaking change documented)
+- [ ] Temporary debug code removed

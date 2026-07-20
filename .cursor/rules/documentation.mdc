@@ -1,0 +1,164 @@
+---
+description: Documentation standards for code, APIs, architecture, and changelogs
+globs: "**/*.{md,py,ts,tsx}"
+alwaysApply: false
+---
+
+# Documentation Standards
+
+## Principles
+
+- Documentation is part of the deliverable — not an afterthought.
+- Keep docs close to code; update docs in the same PR as behavior changes.
+- Write for the next engineer, not yourself.
+- Prefer examples over abstract descriptions.
+
+## Docstrings (Python)
+
+Use Google style for modules, classes, and public functions in services/selectors.
+
+```python
+def create_user(*, email: str, password: str, organization_id: UUID) -> User:
+    """Create a new user in the given organization.
+
+    Args:
+        email: Unique email within the organization.
+        password: Plain-text password; hashed before storage.
+        organization_id: Owning organization UUID.
+
+    Returns:
+        The newly created User instance.
+
+    Raises:
+        UserAlreadyExistsError: If an active user with this email exists.
+    """
+```
+
+- Required on: all service and selector public functions, complex model methods.
+- Optional on: trivial one-liners, private helpers (`_prefix`).
+- Include `Raises` for domain exceptions.
+- No docstrings that restate the function name: `"""Creates a user."""` ❌
+
+## README Updates
+
+Update `README.md` when changing:
+
+- Prerequisites or versions (Python, Node, Docker)
+- Setup or install steps
+- Environment variables
+- Available `make` / `docker compose` commands
+- Project structure
+- Links to external docs
+
+### README Sections (maintain this structure)
+
+1. Project overview
+2. Tech stack
+3. Prerequisites
+4. Quick start (Docker)
+5. Local development (without Docker)
+6. Running tests
+7. Environment variables (table)
+8. Deployment notes
+9. Contributing (link to git/code-review rules)
+
+## API Documentation
+
+- Auto-generate OpenAPI via `drf-spectacular`.
+- Every public endpoint has: summary, description, request/response schema, error codes.
+- Document pagination, filter, and sort params on list endpoints.
+- Publish schema at `/api/v1/schema/` (dev/staging); Redoc at `/api/v1/docs/`.
+- Frontend types generated from OpenAPI when feasible (`openapi-typescript`).
+
+```python
+@extend_schema(
+    summary="Create user",
+    request=UserCreateSerializer,
+    responses={201: UserOutputSerializer, 409: ErrorEnvelopeSerializer},
+)
+def create(self, request):
+    ...
+```
+
+## Architecture Documentation
+
+Maintain `architecture.md`:
+
+- System context diagram (services, databases, external APIs)
+- Layer diagram (API → Service → Selector → Model)
+- Auth flow
+- Async job flow (Celery)
+- Deployment topology
+
+Update when adding services, changing data flow, or introducing new integrations.
+
+## Data Model Documentation
+
+Maintain `data-model.md`:
+
+- Entity relationship overview
+- Key tables and relationships
+- Soft delete and audit field conventions
+- Migration notes for significant schema changes
+
+## Inline Comments
+
+- Explain **why**, not **what**.
+- Link to tickets for temporary workarounds: `# PROJ-123: remove after v2 migration`.
+- No commented-out code — delete it.
+- No changelog-style comments in code ("Added by John on 2026-01-01").
+
+```python
+# PROJ-456: Partial index required because soft-delete breaks simple UNIQUE
+class Meta:
+    constraints = [...]
+```
+
+## Frontend Documentation
+
+- Complex hooks: JSDoc with `@param`, `@returns`, usage example.
+- Shared components: document props via TypeScript interface (self-documenting).
+- `README.md` in `frontend/` for Vite-specific setup if different from root.
+
+```typescript
+/**
+ * Fetches paginated users for the current organization.
+ * Aborts in-flight request on unmount.
+ */
+export function useUsers(params?: UserListParams) { ... }
+```
+
+## Changelog Expectations
+
+Maintain `CHANGELOG.md` following [Keep a Changelog](https://keepachangelog.com/).
+
+```markdown
+## [Unreleased]
+### Added
+- User soft delete endpoint (#142)
+
+### Fixed
+- Pagination count on filtered lists (#198)
+
+## [1.2.0] - 2026-07-01
+...
+```
+
+- Update `[Unreleased]` section in every user-facing PR.
+- Move to versioned section on release.
+- Categories: Added, Changed, Deprecated, Removed, Fixed, Security.
+
+## What Not to Document
+
+- Obvious getters/setters with no logic.
+- Generated migration files (auto-documented by Django).
+- Third-party library usage covered by official docs — link instead of copying.
+
+## PR Documentation Gate
+
+A PR is incomplete if it:
+
+- Changes API without OpenAPI update
+- Adds env vars without `.env.example` and README table
+- Changes architecture without `architecture.md` update
+- Adds migrations without `data-model.md` note for significant schema changes

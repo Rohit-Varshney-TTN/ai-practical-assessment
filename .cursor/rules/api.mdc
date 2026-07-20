@@ -1,0 +1,183 @@
+---
+description: REST API design, response contracts, and DRF conventions
+globs: backend/**/api/**/*
+alwaysApply: false
+---
+
+# API Standards (REST + DRF)
+
+## URL Conventions
+
+- Base path: `/api/v1/`
+- Resources: plural nouns, kebab-case: `/api/v1/user-profiles/`
+- Nesting max one level: `/api/v1/organizations/{org_id}/members/`
+- Actions (non-CRUD): POST `/api/v1/invoices/{id}/send/` — verb in path, not HTTP method duplication.
+- Trailing slashes on all Django URLs (`APPEND_SLASH = True`).
+- No file extensions (`.json`) in URLs.
+
+## HTTP Methods
+
+| Method | Usage | Idempotent |
+|--------|-------|------------|
+| GET | Retrieve resource or collection | Yes |
+| POST | Create resource or trigger action | No |
+| PUT | Full replace of resource | Yes |
+| PATCH | Partial update | Yes |
+| DELETE | Remove (soft delete via service) | Yes |
+
+- Use POST for actions that are not CRUD: `/verify-email/`, `/reset-password/`.
+- GET must never mutate state.
+
+## Response Format
+
+### Success — single resource
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "email": "user@example.com",
+  "created_at": "2026-07-20T10:00:00Z"
+}
+```
+
+### Success — collection (paginated)
+
+```json
+{
+  "count": 142,
+  "next": "/api/v1/users/?page=3",
+  "previous": "/api/v1/users/?page=1",
+  "results": [...]
+}
+```
+
+### Success — create
+
+- HTTP `201 Created` with resource body.
+- `Location` header optional; include `id` in body.
+
+### Success — delete
+
+- HTTP `204 No Content` with empty body (soft delete still returns 204).
+
+## Error Responses
+
+Consistent envelope for all errors:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed.",
+    "details": [
+      { "field": "email", "message": "Enter a valid email address." }
+    ],
+    "request_id": "req_abc123"
+  }
+}
+```
+
+| HTTP Status | Code | When |
+|-------------|------|------|
+| 400 | `VALIDATION_ERROR` | Serializer / input validation |
+| 401 | `AUTHENTICATION_REQUIRED` | Missing or invalid credentials |
+| 403 | `PERMISSION_DENIED` | Authenticated but not authorized |
+| 404 | `NOT_FOUND` | Resource does not exist or not visible |
+| 409 | `CONFLICT` | Duplicate or state conflict |
+| 422 | `UNPROCESSABLE_ENTITY` | Semantically invalid (domain rules) |
+| 429 | `RATE_LIMITED` | Throttled |
+| 500 | `INTERNAL_ERROR` | Unhandled server error |
+
+- Never expose stack traces, SQL, or internal paths in production responses.
+- `request_id` must match the request correlation ID in logs.
+
+## Pagination
+
+- Default: page-number via `?page=2&page_size=25`.
+- `page_size` max 100; enforce server-side.
+- Cursor pagination for high-volume feeds: `?cursor=<token>&limit=25`.
+
+## Filtering
+
+- Query params: `?status=active&organization_id=<uuid>`
+- Date ranges: `?created_after=2026-01-01&created_before=2026-12-31`
+- Implement via `django-filter`; document all filters in OpenAPI.
+- Reject unknown filter params silently or return 400 — pick one project-wide (prefer 400 with message).
+
+## Sorting
+
+- `?ordering=created_at` (ascending), `?ordering=-created_at` (descending).
+- Whitelist allowed fields in view or filter backend.
+- Default ordering defined per endpoint.
+
+## Versioning
+
+- URL path versioning: `/api/v1/`, `/api/v2/`.
+- Breaking changes require a new version; maintain old version for deprecation period.
+- Sunset headers: `Sunset: Sat, 01 Jan 2028 00:00:00 GMT` on deprecated endpoints.
+
+## Authentication
+
+- `Authorization: Bearer <access_token>` for API clients.
+- Token refresh: `POST /api/v1/auth/token/refresh/`.
+- Login: `POST /api/v1/auth/login/` — returns access + refresh tokens.
+- 401 on expired/invalid token; frontend must refresh or redirect to login.
+
+## Permissions
+
+- Every endpoint declares `permission_classes` and `authentication_classes` explicitly.
+- List endpoints filter by user scope in selectors — not just hide in serializer.
+- Admin-only endpoints under `/api/v1/admin/` or guarded by `IsAdminUser`.
+
+## Rate Limiting
+
+- DRF throttling: `AnonRateThrottle`, `UserRateThrottle`.
+- Sensible defaults: 100/hour anon, 1000/hour authenticated; tune per endpoint.
+- Return `429` with `Retry-After` header.
+- Stricter limits on auth endpoints: login, password reset, registration.
+
+## OpenAPI Readiness
+
+- Use `drf-spectacular` for schema generation.
+- Decorate views with `@extend_schema` for request/response types.
+- Tag endpoints by resource; include examples for error responses.
+- CI check: schema builds without warnings; commit generated schema if used for clients.
+
+## Serializer Responsibilities
+
+| Responsibility | Serializer | Service |
+|----------------|------------|---------|
+| Field format validation | Yes | No |
+| Type coercion | Yes | No |
+| Cross-field input shape | Yes | No |
+| Business rules | No | Yes |
+| Database writes | Delegate `create()` | Yes |
+| Side effects (email, etc.) | No | Yes |
+| Authorization | No (view/permission) | No |
+
+```python
+# Serializer: shape + validation only
+class OrderCreateSerializer(serializers.Serializer):
+    product_id = serializers.UUIDField()
+    quantity = serializers.IntegerField(min_value=1)
+
+    def create(self, validated_data):
+        return create_order(user=self.context["request"].user, **validated_data)
+```
+
+## View Responsibilities
+
+- Parse request → validate serializer → call service/selector → serialize response → set status.
+- No `try/except` per view — use global exception handler.
+- Content negotiation: JSON only unless explicitly supporting other formats.
+
+## CORS and CSRF
+
+- CORS configured in Django for frontend origin only — see `security.mdc`.
+- Session auth endpoints require CSRF token; JWT API endpoints exempt via `SessionAuthentication` removal.
+
+## Health Endpoints
+
+- `GET /api/v1/health/` — liveness (returns 200 if process up).
+- `GET /api/v1/health/ready/` — readiness (checks DB connectivity).
+- Unauthenticated; no sensitive info in response.

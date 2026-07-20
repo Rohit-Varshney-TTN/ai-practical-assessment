@@ -1,0 +1,189 @@
+---
+description: Structured logging, correlation IDs, and audit trail standards
+globs: "**/*.{py,ts,tsx}"
+alwaysApply: false
+---
+
+# Logging Standards
+
+## Core Rule
+
+**Never use `print()` for application logging.** Use the standard library `logging` module (backend) or a structured logger (frontend).
+
+## Structured Logging
+
+All log entries must be machine-parseable JSON in production.
+
+### Backend
+
+```python
+import logging
+import structlog
+
+logger = structlog.get_logger(__name__)
+
+logger.info(
+    "user_created",
+    user_id=str(user.id),
+    organization_id=str(user.organization_id),
+)
+```
+
+- Use `structlog` with JSON renderer in production; console renderer in development.
+- Configure in `config/settings/base.py`; bind context vars per request.
+
+### Frontend
+
+```typescript
+import { logger } from "@/utils/logger";
+
+logger.error("api_request_failed", {
+  endpoint: "/v1/users/",
+  status: 500,
+  requestId: error.requestId,
+});
+```
+
+- Send errors to monitoring (Sentry) in production; console only in development.
+
+## Log Levels
+
+| Level | Usage |
+|-------|-------|
+| DEBUG | Verbose diagnostic; development only |
+| INFO | Normal operations: request handled, job completed, user action |
+| WARNING | Recoverable issues: deprecated API use, retry succeeded, validation soft-fail |
+| ERROR | Operation failed; needs attention; include `exc_info` for exceptions |
+| CRITICAL | System unstable; immediate response required |
+
+- Production default: `INFO`.
+- Third-party library noise suppressed to `WARNING`.
+
+## Request IDs
+
+- Generate `X-Request-ID` (UUID) in middleware if not provided by upstream proxy.
+- Accept incoming `X-Request-ID` from load balancer when present.
+- Bind to structlog context for all logs in the request lifecycle.
+- Return `X-Request-ID` in response headers.
+- Include `request_id` in API error responses.
+
+```python
+# config/middleware/request_id.py
+class RequestIdMiddleware:
+    def __call__(self, request):
+        request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+        structlog.contextvars.bind_contextvars(request_id=request_id)
+        response = self.get_response(request)
+        response["X-Request-ID"] = request_id
+        structlog.contextvars.clear_contextvars()
+        return response
+```
+
+## Correlation IDs
+
+- **Request ID** — single HTTP request.
+- **Correlation ID** — spans multiple services/requests (pass via `X-Correlation-ID` header).
+- Celery tasks inherit correlation ID from the triggering request.
+- Frontend passes correlation ID on all API calls.
+
+## Exception Logging
+
+```python
+try:
+    process_payment(order_id=order_id)
+except PaymentGatewayError:
+    logger.error(
+        "payment_failed",
+        order_id=str(order_id),
+        exc_info=True,
+    )
+    raise
+```
+
+- Log once at the boundary that handles or translates the exception — avoid duplicate stack traces.
+- Global DRF exception handler logs unhandled 500s with full context (no PII).
+
+## Audit Logging
+
+Security- and compliance-sensitive actions require immutable audit entries:
+
+| Event | Fields |
+|-------|--------|
+| Login success/failure | `user_id`, `ip`, `user_agent`, `request_id` |
+| Permission denied | `user_id`, `resource`, `action`, `request_id` |
+| Data export/delete | `user_id`, `target_user_id`, `request_id` |
+| Admin changes | `actor_id`, `model`, `object_id`, `changes` |
+
+- Store audit logs in a dedicated `audit_log` table or SIEM — not only application logs.
+- Audit entries are append-only; never update or delete.
+
+## Production Logging
+
+- Stdout/stderr only — containers aggregate via log driver (no local file logs).
+- Ship to centralized logging (CloudWatch, Datadog, ELK) via agent.
+- Log rotation not needed in containerized stdout model.
+- Sample DEBUG in production: never.
+
+## Forbidden Log Data
+
+Never log:
+
+- Passwords, password hashes, MFA secrets
+- JWT access/refresh tokens, API keys, session IDs
+- Full credit card numbers, SSN, government IDs
+- Full request bodies containing PII (log field names only)
+- `Authorization` headers
+- Database connection strings
+
+### Safe Patterns
+
+```python
+# BAD
+logger.info("login", password=password, token=token)
+
+# GOOD
+logger.info("login_success", user_id=str(user.id))
+```
+
+## Request/Response Logging
+
+- Log: method, path, status, duration_ms, user_id (if auth), request_id.
+- Do not log: request/response bodies by default.
+- Opt-in body logging for specific debug endpoints in development only.
+
+## Celery Task Logging
+
+```python
+@shared_task(bind=True, max_retries=3)
+def send_email(self, user_id: str, correlation_id: str):
+    structlog.contextvars.bind_contextvars(
+        task_id=self.request.id,
+        correlation_id=correlation_id,
+    )
+    logger.info("send_email_started", user_id=user_id)
+```
+
+## Debugging Practices
+
+- Temporarily raise log level to DEBUG locally — never commit DEBUG logging.
+- Use `request_id` to correlate user report → logs → DB audit.
+- Prefer structured fields over string interpolation: `logger.info("order_created", order_id=oid)` not `f"Order {oid} created"`.
+- Remove diagnostic logging before merge unless it provides ongoing operational value at INFO.
+
+## Django Configuration
+
+```python
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "json": {"()": structlog.stdlib.ProcessorFormatter, ...},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "json"},
+    },
+    "root": {"handlers": ["console"], "level": "INFO"},
+}
+```
+
+- `django.request` and `django.db.backends` at WARNING in production to reduce noise.

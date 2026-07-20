@@ -1,0 +1,302 @@
+---
+description: Django 5 and DRF backend architecture, patterns, and conventions
+globs: backend/**/*.py
+alwaysApply: false
+---
+
+# Backend Standards (Django 5 + DRF)
+
+## App Architecture
+
+Each Django app is a bounded context with this layout:
+
+```
+apps/<app_name>/
+├── models/
+│   ├── __init__.py
+│   └── user.py
+├── selectors/
+│   └── user.py
+├── services/
+│   └── user.py
+├── api/
+│   ├── serializers/
+│   ├── views/
+│   └── urls.py
+├── admin.py
+├── migrations/
+└── tests/
+    ├── test_selectors.py
+    ├── test_services.py
+    └── api/
+        └── test_views.py
+```
+
+**Layer rules:**
+- `models/` — ORM definitions, `Meta`, constraints, simple `@property`; no business workflows.
+- `selectors/` — read-only queries; return `QuerySet` or typed dataclasses; use `select_related`/`prefetch_related`.
+- `services/` — all writes, side effects, external API calls, and multi-model orchestration.
+- `api/` — HTTP only; delegate to services/selectors.
+
+## Settings Organization
+
+```python
+# config/settings/base.py — shared config
+# config/settings/development.py — DEBUG, local overrides
+# config/settings/production.py — security hardening
+# config/settings/test.py — fast test DB, disabled throttling
+```
+
+- `DJANGO_SETTINGS_MODULE=config.settings.development` locally; `production` in deploy.
+- Register third-party apps in logical groups: Django core → third-party → local apps.
+- `INSTALLED_APPS` local apps use full path: `apps.users`.
+- Configure `AUTH_USER_MODEL` before first migration.
+- Use `django-environ` for typed env parsing in `base.py`.
+
+## Models
+
+```python
+import uuid
+from django.db import models
+
+class BaseModel(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def is_deleted(self) -> bool:
+        return self.deleted_at is not None
+```
+
+- Use UUID primary keys for externally exposed entities.
+- Add `db_index=True` on fields used in filters and foreign keys.
+- Define `class Meta: constraints`, `indexes`, and `ordering` explicitly.
+- Use `TextChoices` / `IntegerChoices` for enums.
+- Custom managers for default queryset filtering (e.g., exclude soft-deleted).
+- No raw SQL in models; complex reads go in selectors.
+
+## Services
+
+```python
+# apps/users/services/user.py
+from django.db import transaction
+
+@transaction.atomic
+def create_user(*, email: str, password: str) -> User:
+    if user_exists(email=email):
+        raise UserAlreadyExistsError(email=email)
+    user = User.objects.create_user(email=email, password=password)
+    send_welcome_email.delay(user.id)  # Celery task, not inline
+    return user
+```
+
+- Functions or small classes with a single public entry point.
+- Keyword-only arguments for clarity.
+- Wrap multi-write operations in `@transaction.atomic`.
+- Raise domain exceptions; never return `None` to signal errors ambiguously.
+- Idempotent where the domain requires it (document in docstring).
+
+## Selectors
+
+```python
+def get_active_users(*, organization_id: UUID) -> QuerySet[User]:
+    return (
+        User.objects
+        .filter(organization_id=organization_id, deleted_at__isnull=True)
+        .select_related("organization")
+        .order_by("email")
+    )
+```
+
+- Read-only; no `.save()`, `.delete()`, or `.create()`.
+- Always filter soft-deleted records unless explicitly querying trash.
+- Annotate/aggregate here, not in views.
+
+## Repositories
+
+Use repositories only when abstracting multiple data sources or enabling heavy test doubles. Default to selectors + ORM. If used, keep interfaces in `repositories/interfaces.py` and implementations in `repositories/django.py`.
+
+## Serializers
+
+```python
+class UserCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, min_length=12)
+
+    def create(self, validated_data):
+        return user_create_service(**validated_data)  # delegate to service
+```
+
+- **Input serializers** validate and delegate; no business rules beyond field-level validation.
+- **Output serializers** shape responses; use `SerializerMethodField` sparingly — prefer selectors that return ready data.
+- Never call external services or send emails from serializers.
+- Use separate serializers for create, update, and list/detail to avoid over-exposure.
+
+## API Views and ViewSets
+
+```python
+class UserViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated]
+    pagination_class = StandardPagination
+    filterset_class = UserFilter
+
+    def get_queryset(self):
+        return get_users_for_request(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save()  # create() already calls service
+```
+
+- Prefer `ViewSet` + `Router` for CRUD; `APIView` for non-resource endpoints.
+- `get_queryset()` calls selectors only — no inline `.filter()` chains in views.
+- `perform_create/update/destroy` delegate to services when not handled in serializer.
+- Use `@action` for nested sub-resources: `/users/{id}/deactivate/`.
+- Set `throttle_classes` on sensitive endpoints.
+
+## Permissions
+
+- Default: `IsAuthenticated` on all endpoints unless explicitly public.
+- Object-level permissions via `has_object_permission`; check ownership in selectors when listing.
+- Custom permissions as classes in `api/permissions.py`; keep logic readable and testable.
+- Never rely on frontend-enforced permissions.
+
+## Authentication
+
+- Use DRF authentication classes consistently project-wide (JWT via `simplejwt` or session for admin).
+- Token refresh endpoint separate from login; short access token TTL.
+- Attach `request.user` only via authentication backends — never trust client-sent user IDs for authorization.
+
+## Pagination
+
+```python
+class StandardPagination(PageNumberPagination):
+    page_size = 25
+    page_size_query_param = "page_size"
+    max_page_size = 100
+```
+
+- Always paginate list endpoints returning > 20 items.
+- Response envelope: `{ "count", "next", "previous", "results" }`.
+
+## Filtering and Sorting
+
+- Use `django-filter` `FilterSet` classes in `api/filters.py`.
+- Whitelist sort fields; default sort documented in OpenAPI.
+- Never pass raw query params into `.order_by()`.
+
+## Validation
+
+- Field validation in serializers; cross-field in `validate()` method.
+- Domain validation in services (e.g., "user already exists", "insufficient balance").
+- Use Django validators and DRF field validators; raise `ValidationError` with field keys.
+
+## Signals
+
+- Avoid signals for business logic — use explicit service calls.
+- Acceptable: `post_save` for denormalized cache invalidation or audit hooks when unavoidable.
+- If used, define in `signals.py`, connect in `AppConfig.ready()`, and test.
+
+## Middleware
+
+- Custom middleware in `config/middleware/`.
+- Keep middleware thin: request ID injection, timing, security headers.
+- No database queries in middleware unless cached.
+
+## Migrations
+
+- One logical change per migration file.
+- Name migrations descriptively: `0003_add_user_soft_delete.py`.
+- Never edit applied migrations on shared branches.
+- Data migrations use `RunPython` with reversible `reverse_code`.
+- Run `makemigrations --check` in CI.
+
+## Admin
+
+- Register models with `ModelAdmin`; use `list_filter`, `search_fields`, `readonly_fields`.
+- Disable add/delete in admin for audit-sensitive models if app manages lifecycle via API.
+- Never expose secrets in admin list displays.
+
+## Celery Readiness
+
+- Tasks in `apps/<app>/tasks.py`; thin wrappers calling services.
+- Pass IDs, not model instances, to tasks.
+- Tasks must be idempotent; use `acks_late` and retry with backoff for transient failures.
+- Configure `CELERY_TASK_ALWAYS_EAGER` in test settings.
+
+## Caching
+
+- Cache keys: `f"{app}:{model}:{id}:{version}"`.
+- Use `cache.get_or_set` with TTL; invalidate in services after writes.
+- Never cache user-specific data under global keys.
+
+## Transactions
+
+- `@transaction.atomic` on service functions that touch multiple tables.
+- Use `select_for_update()` in services for concurrent write safety.
+- Keep transactions short — no HTTP calls inside atomic blocks.
+
+## Async Support
+
+- Prefer sync views + ASGI for I/O-bound external calls via Celery.
+- Use Django async views only when the stack is fully async-safe (async ORM queries, async services).
+- Do not mix sync ORM in async views without `sync_to_async`.
+
+## Dependency Injection
+
+- Services accept optional dependencies for testing: `*, mailer: Mailer = default_mailer`.
+- Avoid global state; use Django settings for configuration, not service locators.
+
+## Database Optimization
+
+- Selectors own `select_related` / `prefetch_related` / `only` / `defer`.
+- Use `.exists()` and `.count()` appropriately; avoid `len(queryset)`.
+- Bulk operations: `bulk_create`, `bulk_update` in services for large writes.
+
+## Exception Handling
+
+```python
+# apps/users/exceptions.py
+class UserAlreadyExistsError(Exception):
+    def __init__(self, *, email: str):
+        self.email = email
+
+# apps/core/api/exception_handler.py — map to HTTP 409
+```
+
+- Domain exceptions in each app; global handler maps to consistent API errors.
+
+## Logging
+
+- Use `logging.getLogger(__name__)` in services; log business events at INFO, failures at ERROR with `exc_info=True`.
+- See `logging.mdc`.
+
+## Typing
+
+- Use Python 3.14 type hints on all public functions.
+- `from __future__ import annotations` in modules with forward references.
+- Run `mypy` or `pyright` in CI with `django-stubs` and `djangorestframework-stubs`.
+
+## Forbidden Patterns
+
+```python
+# BAD — business logic in view
+def post(self, request):
+    if User.objects.filter(email=request.data["email"]).exists():
+        return Response(status=400)
+    user = User.objects.create(...)
+
+# BAD — business logic in serializer
+def validate_email(self, value):
+    send_verification_email(value)  # side effect
+
+# GOOD
+def post(self, request):
+    serializer = self.get_serializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    return Response(OutputSerializer(serializer.save()).data, status=201)
+```
