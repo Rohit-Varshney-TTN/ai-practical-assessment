@@ -6,7 +6,7 @@ import { Link as RouterLink, useParams } from "react-router-dom";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { RequestErrorAlert } from "@/components/ui/RequestErrorAlert";
-import { CommentList } from "@/components/tickets/CommentList";
+import { CommentsSection } from "@/components/tickets/comments/CommentsSection";
 import { StatusHistoryPlaceholder } from "@/components/tickets/StatusHistoryPlaceholder";
 import { TicketDetailSkeleton } from "@/components/tickets/TicketDetailSkeleton";
 import { TicketInfoCard } from "@/components/tickets/TicketInfoCard";
@@ -68,7 +68,7 @@ export function TicketDetailPage() {
             }
           />
           <TicketInfoCard ticket={ticket} />
-          <CommentList comments={ticket.comments} />
+          <CommentsSection ticketId={ticket.id} />
           <StatusHistoryPlaceholder />
         </>
       ) : null}

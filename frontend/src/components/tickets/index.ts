@@ -1,5 +1,6 @@
 export { TicketListErrorState } from "@/components/tickets/TicketListErrorState";
-export { CommentList } from "@/components/tickets/CommentList";
+export { CommentsSection } from "@/components/tickets/comments/CommentsSection";
+export { CommentList } from "@/components/tickets/comments/CommentList";
 export { StatusHistoryPlaceholder } from "@/components/tickets/StatusHistoryPlaceholder";
 export { TicketDetailSkeleton } from "@/components/tickets/TicketDetailSkeleton";
 export { TicketInfoCard } from "@/components/tickets/TicketInfoCard";
