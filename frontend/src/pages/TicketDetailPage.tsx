@@ -1,0 +1,62 @@
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
+import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
+import { Link as RouterLink, useParams } from "react-router-dom";
+
+import { PageHeader } from "@/components/common/PageHeader";
+import { RequestErrorAlert } from "@/components/ui/RequestErrorAlert";
+import { CommentList } from "@/components/tickets/CommentList";
+import { StatusHistoryPlaceholder } from "@/components/tickets/StatusHistoryPlaceholder";
+import { TicketDetailSkeleton } from "@/components/tickets/TicketDetailSkeleton";
+import { TicketInfoCard } from "@/components/tickets/TicketInfoCard";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { useTicket } from "@/hooks/useTicket";
+import { paths } from "@/routes/paths";
+
+export function TicketDetailPage() {
+  const { ticketId } = useParams<{ ticketId: string }>();
+  const { data: ticket, loading, error, reload } = useTicket(ticketId);
+
+  useDocumentTitle(ticket?.title ?? "Ticket details");
+
+  return (
+    <Stack spacing={3}>
+      <Button
+        component={RouterLink}
+        to={paths.tickets}
+        startIcon={<ArrowBackOutlinedIcon />}
+        sx={{ alignSelf: "flex-start" }}
+      >
+        Back to tickets
+      </Button>
+
+      {loading ? <TicketDetailSkeleton /> : null}
+
+      {error ? (
+        <RequestErrorAlert
+          error={error}
+          onRetry={reload}
+          title={
+            error.status === 404 ? "Ticket not found" : "Unable to load ticket"
+          }
+          message={
+            error.status === 404
+              ? "The ticket you requested does not exist or may have been removed."
+              : undefined
+          }
+        />
+      ) : null}
+
+      {!loading && !error && ticket ? (
+        <>
+          <PageHeader title={ticket.title} subtitle={`Ticket #${ticket.id}`} />
+          <TicketInfoCard ticket={ticket} />
+          <CommentList comments={ticket.comments} />
+          <StatusHistoryPlaceholder />
+        </>
+      ) : null}
+    </Stack>
+  );
+}
+
+export default TicketDetailPage;

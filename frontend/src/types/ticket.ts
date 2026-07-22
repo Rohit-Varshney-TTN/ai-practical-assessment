@@ -1,4 +1,5 @@
 import type { UserSummary } from "@/types/user";
+import type { Comment } from "@/types/comment";
 
 export type TicketStatus =
   | "open"
@@ -27,4 +28,8 @@ export interface TicketListParams {
   page?: number;
   pageSize?: number;
   ordering?: string;
+}
+
+export interface TicketDetail extends Ticket {
+  comments: Comment[];
 }

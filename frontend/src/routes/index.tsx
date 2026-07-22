@@ -6,6 +6,7 @@ import { paths } from "@/routes/paths";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const TicketListPage = lazy(() => import("@/pages/TicketListPage"));
+const TicketDetailPage = lazy(() => import("@/pages/TicketDetailPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 export const router = createBrowserRouter([
@@ -19,7 +20,16 @@ export const router = createBrowserRouter([
       },
       {
         path: "tickets",
-        element: <TicketListPage />,
+        children: [
+          {
+            index: true,
+            element: <TicketListPage />,
+          },
+          {
+            path: ":ticketId",
+            element: <TicketDetailPage />,
+          },
+        ],
       },
       {
         path: "*",

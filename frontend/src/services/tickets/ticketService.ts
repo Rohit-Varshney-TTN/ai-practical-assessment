@@ -1,5 +1,5 @@
 import type { PaginatedResponse } from "@/types/api";
-import type { Ticket, TicketListParams } from "@/types/ticket";
+import type { Ticket, TicketDetail, TicketListParams } from "@/types/ticket";
 import { apiPaths } from "@/services/api/constants";
 import { httpClient } from "@/services/httpClient";
 
@@ -15,6 +15,14 @@ export async function fetchTickets(
       ordering,
     },
   });
+
+  return response.data;
+}
+
+export async function fetchTicketById(ticketId: string): Promise<TicketDetail> {
+  const response = await httpClient.get<TicketDetail>(
+    `${apiPaths.tickets}/${ticketId}/`,
+  );
 
   return response.data;
 }
