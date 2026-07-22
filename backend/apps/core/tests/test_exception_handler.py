@@ -3,7 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from django.test import SimpleTestCase
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import MethodNotAllowed, NotFound, ValidationError
 
 from apps.core.api.exception_handler import custom_exception_handler
 from apps.core.exceptions import ApplicationError, ErrorCode, NotFoundError
@@ -38,6 +38,13 @@ class ExceptionHandlerTests(SimpleTestCase):
         assert response is not None
         assert response.status_code == 404
         assert response.data["error"]["code"] == ErrorCode.NOT_FOUND
+
+    def test_fallback_uses_exception_default_code_not_validation(self) -> None:
+        response = custom_exception_handler(MethodNotAllowed("DELETE"), self._context())
+
+        assert response is not None
+        assert response.status_code == 405
+        assert response.data["error"]["code"] == "METHOD_NOT_ALLOWED"
 
     def test_maps_unhandled_exception_to_internal_error(self) -> None:
         response = custom_exception_handler(RuntimeError("boom"), self._context())

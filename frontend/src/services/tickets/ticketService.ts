@@ -11,7 +11,7 @@ import {
 export async function fetchTickets(
   params: TicketListParams = {},
 ): Promise<PaginatedResponse<Ticket>> {
-  const response = await httpClient.get<PaginatedResponse<Ticket>>(apiPaths.tickets, {
+  const response = await httpClient.get<PaginatedResponse<Ticket>>(`${apiPaths.tickets}/`, {
     params: buildTicketApiParams(params),
   });
 

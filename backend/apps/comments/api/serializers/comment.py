@@ -13,7 +13,9 @@ from apps.users.api.serializers.user import UserReadSerializer
 class CommentReadSerializer(serializers.ModelSerializer):
     """Read representation matching the API ``Comment`` schema."""
 
-    ticket_id = serializers.UUIDField(source="ticket.id", read_only=True)
+    # Read the raw FK column (``ticket_id``) directly to avoid a per-comment
+    # query for the related ticket when serializing lists.
+    ticket_id = serializers.UUIDField(read_only=True)
     created_by = UserReadSerializer(read_only=True)
     created_at = APIDateTimeField(read_only=True)
 

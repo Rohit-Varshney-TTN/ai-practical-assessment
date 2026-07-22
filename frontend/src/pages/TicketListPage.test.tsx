@@ -18,7 +18,7 @@ vi.mock("@/services/tickets", async (importOriginal) => {
   return { ...actual, exportTicketsCsv: vi.fn() };
 });
 
-const ticketsUrl = apiUrl("/api/v1/tickets");
+const ticketsUrl = apiUrl("/api/v1/tickets/");
 
 function renderPage(route = "/tickets") {
   return renderWithProviders(<TicketListPage />, { route, path: "/tickets" });

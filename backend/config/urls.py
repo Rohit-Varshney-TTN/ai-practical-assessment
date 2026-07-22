@@ -9,9 +9,14 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from apps.core.api.health import LivenessView, ReadinessView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
-    # OpenAPI schema and documentation (no business API routes yet)
+    # Health probes (unauthenticated) used by Docker/orchestrator health checks.
+    path("api/v1/health/", LivenessView.as_view(), name="health-liveness"),
+    path("api/v1/health/ready/", ReadinessView.as_view(), name="health-readiness"),
+    # OpenAPI schema and documentation
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/v1/docs/",

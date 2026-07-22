@@ -78,12 +78,12 @@ export const handlers = [
     return HttpResponse.json(makeTicket({ id: String(params.ticketId), ...body }));
   }),
 
-  http.get(apiUrl("/api/v1/tickets"), () => HttpResponse.json(paginate(defaultTickets))),
+  http.get(apiUrl("/api/v1/tickets/"), () => HttpResponse.json(paginate(defaultTickets))),
 
   http.post(apiUrl("/api/v1/tickets/"), async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;
     return HttpResponse.json(makeTicket({ id: "ticket-created", ...body }), { status: 201 });
   }),
 
-  http.get(apiUrl("/api/v1/users"), () => HttpResponse.json(paginate(defaultUsers))),
+  http.get(apiUrl("/api/v1/users/"), () => HttpResponse.json(paginate(defaultUsers))),
 ];

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.db import transaction
 from rest_framework import serializers
 
 from apps.comments.api.serializers.comment import CommentReadSerializer
@@ -103,22 +104,21 @@ class TicketUpdateSerializer(serializers.Serializer):
         return attrs
 
     def update(self, instance: Ticket, validated_data: dict) -> Ticket:
-        ticket = instance
         assignee_id = validated_data.pop("assigned_user_id", _UNSET)
-
-        if assignee_id is not _UNSET:
-            ticket = assign_ticket(
-                ticket_id=ticket.id,
-                assignee_id=assignee_id,
-            )
 
         update_kwargs: dict[str, str | TicketPriority] = {}
         for field_name in ("title", "description", "priority"):
             if field_name in validated_data:
                 update_kwargs[field_name] = validated_data[field_name]
 
-        if update_kwargs:
-            ticket = update_ticket(ticket_id=ticket.id, **update_kwargs)
+        # Assignment and field updates delegate to individually atomic services;
+        # wrap them together so a partial update never leaves a half-applied change.
+        with transaction.atomic():
+            ticket = instance
+            if assignee_id is not _UNSET:
+                ticket = assign_ticket(ticket_id=ticket.id, assignee_id=assignee_id)
+            if update_kwargs:
+                ticket = update_ticket(ticket_id=ticket.id, **update_kwargs)
 
         return ticket
 

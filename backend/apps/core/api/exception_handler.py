@@ -118,12 +118,18 @@ def custom_exception_handler(exc: Exception, context: dict[str, Any]):
 
     response = drf_exception_handler(exc, context)
     if response is not None:
+        # Derive the error code from the exception's own default code (e.g.
+        # "method_not_allowed") rather than mislabelling every remaining DRF
+        # error as VALIDATION_ERROR while keeping its real status code.
+        default_code = getattr(exc, "default_code", None) or "error"
+        detail = getattr(exc, "detail", None)
+        message = str(detail) if detail is not None else "Request could not be processed."
         return error_response(
-            code=ErrorCode.VALIDATION_ERROR,
-            message="Request could not be processed.",
+            code=str(default_code).upper(),
+            message=message,
             status_code=response.status_code,
             request_id=request_id,
-            details=[ErrorDetail(field="non_field_errors", message=str(exc))],
+            details=[ErrorDetail(field="non_field_errors", message=message)],
         )
 
     logger.error(

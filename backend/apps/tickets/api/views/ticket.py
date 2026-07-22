@@ -5,6 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -16,6 +17,7 @@ from apps.tickets.api.serializers import (
     TicketCreateSerializer,
     TicketDetailReadSerializer,
     TicketReadSerializer,
+    TicketStatusTransitionSerializer,
     TicketUpdateSerializer,
 )
 from apps.tickets.exceptions import TicketNotFoundError
@@ -92,3 +94,17 @@ class TicketViewSet(
     def update(self, request: Request, *args, **kwargs) -> Response:
         kwargs["partial"] = True
         return self.partial_update(request, *args, **kwargs)
+
+    @action(detail=True, methods=["post"], url_path="transition")
+    def transition(self, request: Request, *args, **kwargs) -> Response:
+        """Change a ticket's workflow status via the state machine (FR-15–FR-19)."""
+        ticket = self.get_object()
+        serializer = TicketStatusTransitionSerializer(ticket, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        updated = serializer.save()
+        refreshed = get_ticket_by_id(ticket_id=updated.id, prefetch_comments=False)
+        if refreshed is None:
+            raise TicketNotFoundError(ticket_id=updated.id)
+        return success_response(
+            TicketReadSerializer(refreshed, context=self.get_serializer_context()).data
+        )

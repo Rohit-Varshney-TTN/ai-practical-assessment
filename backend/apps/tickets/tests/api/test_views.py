@@ -329,4 +329,111 @@ class TicketAPITests(APITestCase):
         response = self.client.delete(reverse("ticket-detail", kwargs={"pk": ticket.id}))
 
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(response.data["error"]["code"], "METHOD_NOT_ALLOWED")
         self.assertTrue(Ticket.objects.filter(pk=ticket.id).exists())
+
+    def test_list_tickets_orders_by_priority_severity(self) -> None:
+        create_ticket(
+            title="Low priority",
+            description="Description.",
+            created_by=self.alice,
+            priority=TicketPriority.LOW,
+        )
+        create_ticket(
+            title="Critical priority",
+            description="Description.",
+            created_by=self.alice,
+            priority=TicketPriority.CRITICAL,
+        )
+        create_ticket(
+            title="Medium priority",
+            description="Description.",
+            created_by=self.alice,
+            priority=TicketPriority.MEDIUM,
+        )
+
+        response = self.client.get(reverse("ticket-list"), {"ordering": "priority"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        priorities = [item["priority"] for item in response.data["results"]]
+        self.assertEqual(
+            priorities,
+            [TicketPriority.LOW, TicketPriority.MEDIUM, TicketPriority.CRITICAL],
+        )
+
+    def test_transition_ticket_updates_status(self) -> None:
+        ticket = create_ticket(
+            title="Workflow ticket",
+            description="Description.",
+            created_by=self.alice,
+        )
+
+        response = self.client.post(
+            reverse("ticket-transition", kwargs={"pk": ticket.id}),
+            {"status": TicketStatus.IN_PROGRESS},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["status"], TicketStatus.IN_PROGRESS)
+        self.assertNotIn("comments", response.data)
+
+    def test_transition_ticket_rejects_invalid_transition(self) -> None:
+        ticket = create_ticket(
+            title="Invalid transition ticket",
+            description="Description.",
+            created_by=self.alice,
+        )
+
+        response = self.client.post(
+            reverse("ticket-transition", kwargs={"pk": ticket.id}),
+            {"status": TicketStatus.RESOLVED},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY)
+        self.assertEqual(
+            response.data["error"]["code"], ErrorCode.INVALID_STATUS_TRANSITION
+        )
+
+    def test_transition_ticket_on_terminal_ticket_is_rejected(self) -> None:
+        ticket = create_ticket(
+            title="Terminal ticket",
+            description="Description.",
+            created_by=self.alice,
+        )
+        change_ticket_status(ticket_id=ticket.id, status=TicketStatus.CANCELLED)
+
+        response = self.client.post(
+            reverse("ticket-transition", kwargs={"pk": ticket.id}),
+            {"status": TicketStatus.IN_PROGRESS},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+    def test_transition_ticket_rejects_invalid_status_value(self) -> None:
+        ticket = create_ticket(
+            title="Bad status ticket",
+            description="Description.",
+            created_by=self.alice,
+        )
+
+        response = self.client.post(
+            reverse("ticket-transition", kwargs={"pk": ticket.id}),
+            {"status": "not-a-status"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
+
+    def test_transition_missing_ticket_returns_not_found(self) -> None:
+        response = self.client.post(
+            reverse("ticket-transition", kwargs={"pk": uuid.uuid4()}),
+            {"status": TicketStatus.IN_PROGRESS},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.NOT_FOUND)

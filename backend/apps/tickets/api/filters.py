@@ -5,7 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 import django_filters
-from django.db.models import QuerySet
+from django.db.models import Case, IntegerField, QuerySet, Value, When
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter
 
@@ -32,6 +32,15 @@ ALLOWED_ORDERING: frozenset[str] = frozenset(
 )
 
 
+# Order priority by severity (low → critical) rather than alphabetically, so
+# ``?ordering=priority`` reflects urgency instead of lexical order.
+_PRIORITY_RANK = Case(
+    *[When(priority=member.value, then=Value(member.sort_order)) for member in TicketPriority],
+    default=Value(0),
+    output_field=IntegerField(),
+)
+
+
 class TicketOrderingFilter(OrderingFilter):
     """Restrict ticket list ordering to API-contract values."""
 
@@ -50,6 +59,17 @@ class TicketOrderingFilter(OrderingFilter):
                 )
 
         return ordering
+
+    def filter_queryset(self, request, queryset, view):
+        ordering = self.get_ordering(request, queryset, view)
+        if not ordering:
+            return queryset
+
+        if any(field.lstrip("-") == "priority" for field in ordering):
+            queryset = queryset.annotate(priority_rank=_PRIORITY_RANK)
+            ordering = [field.replace("priority", "priority_rank") for field in ordering]
+
+        return queryset.order_by(*ordering)
 
 
 class TicketFilterSet(django_filters.FilterSet):
