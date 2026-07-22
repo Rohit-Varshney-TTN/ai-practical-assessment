@@ -1,5 +1,6 @@
 import type { PaginatedResponse } from "@/types/api";
 import type { Ticket, TicketDetail, TicketListParams } from "@/types/ticket";
+import type { CreateTicketPayload, UpdateTicketPayload } from "@/types/ticketForm";
 import { apiPaths } from "@/services/api/constants";
 import { httpClient } from "@/services/httpClient";
 
@@ -22,6 +23,23 @@ export async function fetchTickets(
 export async function fetchTicketById(ticketId: string): Promise<TicketDetail> {
   const response = await httpClient.get<TicketDetail>(
     `${apiPaths.tickets}/${ticketId}/`,
+  );
+
+  return response.data;
+}
+
+export async function createTicket(payload: CreateTicketPayload): Promise<Ticket> {
+  const response = await httpClient.post<Ticket>(`${apiPaths.tickets}/`, payload);
+  return response.data;
+}
+
+export async function updateTicket(
+  ticketId: string,
+  payload: UpdateTicketPayload,
+): Promise<Ticket> {
+  const response = await httpClient.patch<Ticket>(
+    `${apiPaths.tickets}/${ticketId}/`,
+    payload,
   );
 
   return response.data;

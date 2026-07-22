@@ -1,1 +1,6 @@
-export { fetchTicketById, fetchTickets } from "@/services/tickets/ticketService";
+export {
+  createTicket,
+  fetchTicketById,
+  fetchTickets,
+  updateTicket,
+} from "@/services/tickets/ticketService";

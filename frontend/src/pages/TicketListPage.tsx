@@ -1,6 +1,7 @@
 import TablePagination from "@mui/material/TablePagination";
+import Button from "@mui/material/Button";
 import { useCallback, useMemo, type ChangeEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import { TicketListErrorState } from "@/components/tickets/TicketListErrorState";
@@ -12,6 +13,7 @@ import {
 } from "@/components/tables";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useTickets } from "@/hooks/useTickets";
+import { paths } from "@/routes/paths";
 import type { TicketOrderingField } from "@/types/ticket";
 
 const DEFAULT_ORDERING = "-created_at";
@@ -85,6 +87,11 @@ export function TicketListPage() {
       <PageHeader
         title="Tickets"
         subtitle="Browse and manage support requests."
+        action={
+          <Button component={RouterLink} to={paths.ticketCreate} variant="contained">
+            New ticket
+          </Button>
+        }
       />
 
       {error ? <TicketListErrorState error={error} onRetry={reload} /> : null}
