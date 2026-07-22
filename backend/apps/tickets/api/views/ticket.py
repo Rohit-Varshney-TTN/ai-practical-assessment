@@ -8,10 +8,11 @@ from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
 
 from apps.core.api.pagination import StandardPagination
 from apps.core.api.responses import created_response, success_response
-from apps.tickets.api.filters import TicketOrderingFilter
+from apps.tickets.api.filters import TicketFilterSet, TicketOrderingFilter
 from apps.tickets.api.serializers import (
     TicketCreateSerializer,
     TicketDetailReadSerializer,
@@ -40,7 +41,8 @@ class TicketViewSet(
 
     permission_classes = [IsAuthenticated]
     pagination_class = StandardPagination
-    filter_backends = (TicketOrderingFilter,)
+    filter_backends = (DjangoFilterBackend, TicketOrderingFilter)
+    filterset_class = TicketFilterSet
     ordering_fields = ("created_at", "updated_at", "priority", "title")
     ordering = ("-created_at",)
     http_method_names = ("get", "post", "patch", "head", "options")

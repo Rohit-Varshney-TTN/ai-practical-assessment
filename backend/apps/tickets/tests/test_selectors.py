@@ -6,11 +6,14 @@ from apps.core.enums import TicketPriority, TicketStatus
 from apps.tickets.models import Ticket
 from apps.tickets.selectors import (
     filter_tickets_by_assignee,
+    filter_tickets_by_creator,
     filter_tickets_by_priority,
     filter_tickets_by_status,
     get_ticket_by_id,
     list_tickets,
     search_tickets,
+    search_tickets_by_description,
+    search_tickets_by_title,
 )
 from apps.users.models import User
 
@@ -65,8 +68,29 @@ class TicketSelectorTests(TestCase):
         self.assertEqual(results.count(), 1)
         self.assertEqual(results.first().title, "VPN access not working")
 
+    def test_search_tickets_matches_description_case_insensitive(self) -> None:
+        results = search_tickets(query="display issue")
+
+        self.assertEqual(results.count(), 1)
+        self.assertEqual(results.first().title, "Monitor replacement complete")
+
+    def test_search_tickets_by_title_only(self) -> None:
+        results = search_tickets_by_title(query="vpn")
+
+        self.assertEqual(results.count(), 1)
+
+    def test_search_tickets_by_description_only(self) -> None:
+        results = search_tickets_by_description(query="display issue")
+
+        self.assertEqual(results.count(), 1)
+
     def test_search_tickets_returns_empty_queryset_for_blank_query(self) -> None:
         self.assertEqual(search_tickets(query="   ").count(), 0)
+
+    def test_filter_tickets_by_creator(self) -> None:
+        results = filter_tickets_by_creator(creator_id=self.alice.id)
+
+        self.assertEqual(results.count(), 2)
 
     def test_filter_tickets_by_status(self) -> None:
         results = filter_tickets_by_status(status=TicketStatus.CLOSED)

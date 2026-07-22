@@ -2,8 +2,21 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
+import django_filters
+from django.db.models import QuerySet
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter
+
+from apps.core.enums import TicketPriority, TicketStatus
+from apps.tickets.models import Ticket
+from apps.tickets.selectors import (
+    apply_description_search,
+    apply_ticket_text_search,
+    apply_title_search,
+)
+from apps.users.selectors import get_user_by_id
 
 ALLOWED_ORDERING: frozenset[str] = frozenset(
     {
@@ -37,3 +50,63 @@ class TicketOrderingFilter(OrderingFilter):
                 )
 
         return ordering
+
+
+class TicketFilterSet(django_filters.FilterSet):
+    """
+    Ticket list filters backed by reusable selector helpers.
+
+    Query parameters are combined with logical AND. Search parameters narrow the
+    current queryset without issuing separate database round-trips per concern.
+    """
+
+    search = django_filters.CharFilter(method="filter_search")
+    title = django_filters.CharFilter(method="filter_title")
+    description = django_filters.CharFilter(method="filter_description")
+    status = django_filters.ChoiceFilter(choices=TicketStatus.choices)
+    priority = django_filters.ChoiceFilter(choices=TicketPriority.choices)
+    assigned_user = django_filters.UUIDFilter(method="filter_assigned_user")
+    created_by = django_filters.UUIDFilter(method="filter_created_by")
+
+    class Meta:
+        model = Ticket
+        fields: list[str] = []
+
+    @staticmethod
+    def filter_search(queryset: QuerySet[Ticket], _name: str, value: str) -> QuerySet[Ticket]:
+        return apply_ticket_text_search(queryset=queryset, query=value)
+
+    @staticmethod
+    def filter_title(queryset: QuerySet[Ticket], _name: str, value: str) -> QuerySet[Ticket]:
+        return apply_title_search(queryset=queryset, query=value)
+
+    @staticmethod
+    def filter_description(
+        queryset: QuerySet[Ticket],
+        _name: str,
+        value: str,
+    ) -> QuerySet[Ticket]:
+        return apply_description_search(queryset=queryset, query=value)
+
+    @staticmethod
+    def filter_assigned_user(
+        queryset: QuerySet[Ticket],
+        _name: str,
+        value: UUID,
+    ) -> QuerySet[Ticket]:
+        TicketFilterSet._ensure_user_exists(user_id=value, field_name="assigned_user")
+        return queryset.filter(assigned_to_id=value)
+
+    @staticmethod
+    def filter_created_by(
+        queryset: QuerySet[Ticket],
+        _name: str,
+        value: UUID,
+    ) -> QuerySet[Ticket]:
+        TicketFilterSet._ensure_user_exists(user_id=value, field_name="created_by")
+        return queryset.filter(created_by_id=value)
+
+    @staticmethod
+    def _ensure_user_exists(*, user_id: UUID, field_name: str) -> None:
+        if get_user_by_id(user_id=user_id, active_only=False) is None:
+            raise ValidationError({field_name: "User does not exist."})

@@ -81,7 +81,62 @@ The command is safe to run multiple times — it uses `get_or_create` on natural
 
 ## API Documentation
 
-> To be completed during implementation.
+OpenAPI schema: `GET /api/v1/schema/` (Swagger UI at `/api/v1/docs/`).
+
+### Ticket list query parameters
+
+`GET /api/v1/tickets/` supports the following query parameters. All filters combine with logical **AND**. Results are always paginated.
+
+#### Pagination
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `page` | integer | `1` | Page number (≥ 1). Pages beyond the last page return an empty `results` array. |
+| `page_size` | integer | `25` | Results per page (1–100). |
+
+#### Search
+
+| Parameter | Type | Description | Example |
+|-----------|------|-------------|---------|
+| `search` | string | Case-insensitive partial match on **title or description** | `?search=vpn` |
+| `title` | string | Case-insensitive partial match on **title only** | `?title=vpn` |
+| `description` | string | Case-insensitive partial match on **description only** | `?description=printer` |
+
+Blank search values return no matches. Search uses SQL `ILIKE` semantics (special characters are treated literally).
+
+#### Filters
+
+| Parameter | Type | Description | Example |
+|-----------|------|-------------|---------|
+| `status` | enum | Filter by ticket status (`open`, `in_progress`, `resolved`, `closed`, `cancelled`) | `?status=open` |
+| `priority` | enum | Filter by priority (`low`, `medium`, `high`, `critical`) | `?priority=high` |
+| `assigned_user` | UUID | Filter by assignee user ID | `?assigned_user={uuid}` |
+| `created_by` | UUID | Filter by creator user ID | `?created_by={uuid}` |
+
+Invalid enum values or unknown user IDs return `400 VALIDATION_ERROR`.
+
+#### Ordering
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `ordering` | string | `-created_at` | Sort field; prefix `-` for descending |
+
+Allowed values:
+
+| Value | Description |
+|-------|-------------|
+| `created_at` / `-created_at` | Oldest / newest first |
+| `updated_at` / `-updated_at` | Least / most recently updated first |
+| `priority` / `-priority` | Priority ascending / descending |
+| `title` / `-title` | Alphabetical A–Z / Z–A |
+
+Invalid `ordering` values return `400 VALIDATION_ERROR`.
+
+#### Example
+
+```http
+GET /api/v1/tickets/?search=vpn&status=open&priority=high&ordering=-updated_at&page=1&page_size=25
+```
 
 ## Contributing
 

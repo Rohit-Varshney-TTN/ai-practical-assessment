@@ -10,7 +10,7 @@ from apps.comments.models import Comment
 from apps.core.enums import TicketPriority, TicketStatus
 from apps.core.exceptions import ErrorCode
 from apps.tickets.models import Ticket
-from apps.tickets.services import create_ticket
+from apps.tickets.services import change_ticket_status, create_ticket
 from apps.users.models import User
 
 
@@ -84,6 +84,150 @@ class TicketAPITests(APITestCase):
 
     def test_list_tickets_rejects_invalid_ordering(self) -> None:
         response = self.client.get(reverse("ticket-list"), {"ordering": "invalid"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
+
+    def test_list_tickets_filters_by_status(self) -> None:
+        create_ticket(
+            title="Open ticket",
+            description="Open description.",
+            created_by=self.alice,
+        )
+        closed = create_ticket(
+            title="Closed ticket",
+            description="Closed description.",
+            created_by=self.alice,
+        )
+        change_ticket_status(ticket_id=closed.id, status=TicketStatus.IN_PROGRESS)
+        change_ticket_status(ticket_id=closed.id, status=TicketStatus.RESOLVED)
+        change_ticket_status(ticket_id=closed.id, status=TicketStatus.CLOSED)
+
+        response = self.client.get(reverse("ticket-list"), {"status": TicketStatus.OPEN})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["status"], TicketStatus.OPEN)
+
+    def test_list_tickets_filters_by_priority_and_assignee(self) -> None:
+        create_ticket(
+            title="High priority assigned",
+            description="Assigned to Bob.",
+            created_by=self.alice,
+            assignee_id=self.bob.id,
+            priority=TicketPriority.HIGH,
+        )
+        create_ticket(
+            title="Low priority unassigned",
+            description="No assignee.",
+            created_by=self.alice,
+            priority=TicketPriority.LOW,
+        )
+
+        response = self.client.get(
+            reverse("ticket-list"),
+            {
+                "priority": TicketPriority.HIGH,
+                "assigned_user": str(self.bob.id),
+            },
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["title"], "High priority assigned")
+
+    def test_list_tickets_search_matches_title(self) -> None:
+        create_ticket(
+            title="Unique VPN outage",
+            description="Generic description.",
+            created_by=self.alice,
+        )
+
+        response = self.client.get(reverse("ticket-list"), {"title": "vpn"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+
+    def test_list_tickets_search_matches_description(self) -> None:
+        create_ticket(
+            title="Generic title",
+            description="Printer jam on floor 3",
+            created_by=self.alice,
+        )
+
+        response = self.client.get(reverse("ticket-list"), {"description": "printer jam"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+
+    def test_list_tickets_search_param_matches_title_or_description(self) -> None:
+        create_ticket(
+            title="Alpha",
+            description="Contains keyword zebra",
+            created_by=self.alice,
+        )
+
+        response = self.client.get(reverse("ticket-list"), {"search": "zebra"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+
+    def test_list_tickets_combines_search_and_filters(self) -> None:
+        create_ticket(
+            title="VPN outage",
+            description="Network issue",
+            created_by=self.alice,
+            priority=TicketPriority.HIGH,
+        )
+        create_ticket(
+            title="VPN request",
+            description="Access issue",
+            created_by=self.alice,
+            priority=TicketPriority.LOW,
+        )
+
+        response = self.client.get(
+            reverse("ticket-list"),
+            {"search": "vpn", "priority": TicketPriority.HIGH},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["title"], "VPN outage")
+
+    def test_list_tickets_orders_by_updated_at(self) -> None:
+        first = create_ticket(
+            title="First ticket",
+            description="First description.",
+            created_by=self.alice,
+        )
+        second = create_ticket(
+            title="Second ticket",
+            description="Second description.",
+            created_by=self.alice,
+        )
+        self.client.patch(
+            reverse("ticket-detail", kwargs={"pk": first.id}),
+            {"title": "First ticket updated"},
+            format="json",
+        )
+
+        response = self.client.get(reverse("ticket-list"), {"ordering": "-updated_at"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["results"][0]["id"], str(first.id))
+
+    def test_list_tickets_rejects_invalid_status_filter(self) -> None:
+        response = self.client.get(reverse("ticket-list"), {"status": "not-a-status"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
+
+    def test_list_tickets_rejects_unknown_assignee_filter(self) -> None:
+        response = self.client.get(
+            reverse("ticket-list"),
+            {"assigned_user": str(uuid.uuid4())},
+        )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
