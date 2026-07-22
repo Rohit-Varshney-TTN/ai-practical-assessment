@@ -21,5 +21,5 @@ REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"] = [  # noqa: F405
 ]
 
 LOGGING["formatters"]["simple"]["format"] = (  # noqa: F405
-    "{levelname} {asctime} {name} {message}"
+    "level=%(levelname)s time=%(asctime)s logger=%(name)s message=%(message)s"
 )
