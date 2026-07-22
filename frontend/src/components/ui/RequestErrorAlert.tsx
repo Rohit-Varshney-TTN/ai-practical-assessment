@@ -35,6 +35,7 @@ export function RequestErrorAlert({
   return (
     <Alert
       severity="error"
+      role="alert"
       action={
         <Button color="inherit" size="small" onClick={onRetry}>
           Retry

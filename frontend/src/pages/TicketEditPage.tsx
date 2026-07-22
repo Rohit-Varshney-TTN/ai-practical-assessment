@@ -1,22 +1,23 @@
-import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import Alert from "@mui/material/Alert";
-import Button from "@mui/material/Button";
-import Stack from "@mui/material/Stack";
 import { useMemo, useState } from "react";
-import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
+import { BackButton } from "@/components/common/BackButton";
 import { PageHeader } from "@/components/common/PageHeader";
-import { RequestErrorAlert } from "@/components/ui/RequestErrorAlert";
-import { TicketDetailSkeleton } from "@/components/tickets/TicketDetailSkeleton";
+import { PageStack } from "@/components/common/PageStack";
 import { TicketForm } from "@/components/tickets/TicketForm";
+import { TicketFormSkeleton } from "@/components/tickets/TicketFormSkeleton";
+import { TicketLoadErrorAlert } from "@/components/tickets/TicketLoadErrorAlert";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useTicket } from "@/hooks/useTicket";
 import { useUsers } from "@/hooks/useUsers";
 import { paths } from "@/routes/paths";
 import { updateTicket } from "@/services/tickets";
+import type { PageLocationState } from "@/types/ui";
 import type { TicketFormValues } from "@/types/ticketForm";
 import { isTicketTerminal, ticketToFormValues, toUpdateTicketPayload } from "@/types/ticketForm";
-import { ApiError } from "@/utils/apiError";
+import { toApiError } from "@/utils/apiError";
+import { formatTicketStatus } from "@/utils/format";
 
 export function TicketEditPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
@@ -24,7 +25,7 @@ export function TicketEditPage() {
   const { data: ticket, loading, error, reload } = useTicket(ticketId);
   const { data: users, loading: usersLoading, error: usersError } = useUsers();
   const [submitting, setSubmitting] = useState(false);
-  const [serverError, setServerError] = useState<ApiError | null>(null);
+  const [serverError, setServerError] = useState<ReturnType<typeof toApiError> | null>(null);
 
   useDocumentTitle(ticket ? `Edit: ${ticket.title}` : "Edit ticket");
 
@@ -56,16 +57,15 @@ export function TicketEditPage() {
 
     try {
       await updateTicket(ticketId, toUpdateTicketPayload(values));
-      navigate(paths.ticketDetail(ticketId));
+      const state: PageLocationState = {
+        pageNotice: {
+          severity: "success",
+          message: "Ticket updated successfully.",
+        },
+      };
+      navigate(paths.ticketDetail(ticketId), { state });
     } catch (error) {
-      setServerError(
-        error instanceof ApiError
-          ? error
-          : new ApiError("Unable to update ticket.", {
-              code: "UNKNOWN_ERROR",
-              status: 0,
-            }),
-      );
+      setServerError(toApiError(error, "Unable to update ticket."));
     } finally {
       setSubmitting(false);
     }
@@ -74,30 +74,12 @@ export function TicketEditPage() {
   const backPath = ticketId ? paths.ticketDetail(ticketId) : paths.tickets;
 
   return (
-    <Stack spacing={3}>
-      <Button
-        component={RouterLink}
-        to={backPath}
-        startIcon={<ArrowBackOutlinedIcon />}
-        sx={{ alignSelf: "flex-start" }}
-      >
-        Back to ticket
-      </Button>
+    <PageStack>
+      <BackButton to={backPath} label="Back to ticket" />
 
-      {loading ? <TicketDetailSkeleton /> : null}
+      {loading ? <TicketFormSkeleton /> : null}
 
-      {error ? (
-        <RequestErrorAlert
-          error={error}
-          onRetry={reload}
-          title={error.status === 404 ? "Ticket not found" : "Unable to load ticket"}
-          message={
-            error.status === 404
-              ? "The ticket you requested does not exist or may have been removed."
-              : undefined
-          }
-        />
-      ) : null}
+      {error ? <TicketLoadErrorAlert error={error} onRetry={reload} /> : null}
 
       {!loading && !error && ticket ? (
         <>
@@ -105,7 +87,7 @@ export function TicketEditPage() {
 
           {isTicketTerminal(ticket.status) ? (
             <Alert severity="warning">
-              This ticket is {ticket.status.replace("_", " ")} and can no longer be edited.
+              This ticket is {formatTicketStatus(ticket.status)} and can no longer be edited.
             </Alert>
           ) : (
             <TicketForm
@@ -122,7 +104,7 @@ export function TicketEditPage() {
           )}
         </>
       ) : null}
-    </Stack>
+    </PageStack>
   );
 }
 

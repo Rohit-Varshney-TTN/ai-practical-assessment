@@ -1,25 +1,26 @@
-import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
-import Button from "@mui/material/Button";
-import Stack from "@mui/material/Stack";
 import { useState } from "react";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
+import { BackButton } from "@/components/common/BackButton";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PageStack } from "@/components/common/PageStack";
 import { TicketForm } from "@/components/tickets/TicketForm";
+import { TicketFormSkeleton } from "@/components/tickets/TicketFormSkeleton";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useUsers } from "@/hooks/useUsers";
 import { paths } from "@/routes/paths";
 import { createTicket } from "@/services/tickets";
+import type { PageLocationState } from "@/types/ui";
 import type { TicketFormValues } from "@/types/ticketForm";
 import { toCreateTicketPayload } from "@/types/ticketForm";
-import { ApiError } from "@/utils/apiError";
+import { toApiError } from "@/utils/apiError";
 
 export function TicketCreatePage() {
   useDocumentTitle("Create ticket");
   const navigate = useNavigate();
   const { data: users, loading: usersLoading, error: usersError } = useUsers();
   const [submitting, setSubmitting] = useState(false);
-  const [serverError, setServerError] = useState<ApiError | null>(null);
+  const [serverError, setServerError] = useState<ReturnType<typeof toApiError> | null>(null);
 
   const handleSubmit = async (values: TicketFormValues) => {
     setSubmitting(true);
@@ -27,48 +28,41 @@ export function TicketCreatePage() {
 
     try {
       const ticket = await createTicket(toCreateTicketPayload(values));
-      navigate(paths.ticketDetail(ticket.id));
+      const state: PageLocationState = {
+        pageNotice: {
+          severity: "success",
+          message: "Ticket created successfully.",
+        },
+      };
+      navigate(paths.ticketDetail(ticket.id), { state });
     } catch (error) {
-      setServerError(
-        error instanceof ApiError
-          ? error
-          : new ApiError("Unable to create ticket.", {
-              code: "UNKNOWN_ERROR",
-              status: 0,
-            }),
-      );
+      setServerError(toApiError(error, "Unable to create ticket."));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Stack spacing={3}>
-      <Button
-        component={RouterLink}
-        to={paths.tickets}
-        startIcon={<ArrowBackOutlinedIcon />}
-        sx={{ alignSelf: "flex-start" }}
-      >
-        Back to tickets
-      </Button>
+    <PageStack>
+      <BackButton to={paths.tickets} label="Back to tickets" />
 
-      <PageHeader
-        title="Create ticket"
-        subtitle="Submit a new support request."
-      />
+      <PageHeader title="Create ticket" subtitle="Submit a new support request." />
 
-      <TicketForm
-        mode="create"
-        users={users}
-        usersLoading={usersLoading}
-        usersErrorMessage={usersError?.message}
-        submitting={submitting}
-        serverError={serverError}
-        onSubmit={handleSubmit}
-        onCancel={() => navigate(paths.tickets)}
-      />
-    </Stack>
+      {usersLoading && users.length === 0 ? (
+        <TicketFormSkeleton />
+      ) : (
+        <TicketForm
+          mode="create"
+          users={users}
+          usersLoading={usersLoading}
+          usersErrorMessage={usersError?.message}
+          submitting={submitting}
+          serverError={serverError}
+          onSubmit={handleSubmit}
+          onCancel={() => navigate(paths.tickets)}
+        />
+      )}
+    </PageStack>
   );
 }
 

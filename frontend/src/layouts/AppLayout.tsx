@@ -3,6 +3,7 @@ import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
 import LightModeOutlinedIcon from "@mui/icons-material/LightModeOutlined";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
@@ -22,6 +23,21 @@ export function AppLayout() {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <Button
+        href="#main-content"
+        sx={{
+          position: "absolute",
+          left: -9999,
+          zIndex: (theme) => theme.zIndex.tooltip + 1,
+          "&:focus": {
+            left: 16,
+            top: 16,
+          },
+        }}
+      >
+        Skip to main content
+      </Button>
+
       <AppBar position="static" elevation={0}>
         <Toolbar sx={{ gap: 2 }}>
           <ConfirmationNumberOutlinedIcon sx={{ mr: 0.5 }} />
@@ -52,7 +68,7 @@ export function AppLayout() {
         </Toolbar>
       </AppBar>
 
-      <Box component="main" sx={{ flexGrow: 1, py: 4 }}>
+      <Box component="main" id="main-content" sx={{ flexGrow: 1, py: 4 }}>
         <Container maxWidth="lg">
           <Outlet />
         </Container>

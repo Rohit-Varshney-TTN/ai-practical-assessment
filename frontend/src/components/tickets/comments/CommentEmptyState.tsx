@@ -1,9 +1,10 @@
-import Typography from "@mui/material/Typography";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export function CommentEmptyState() {
   return (
-    <Typography variant="body2" color="text.secondary">
-      No comments yet. Be the first to add an update.
-    </Typography>
+    <EmptyState
+      title="No comments yet"
+      description="Be the first to add an update."
+    />
   );
 }

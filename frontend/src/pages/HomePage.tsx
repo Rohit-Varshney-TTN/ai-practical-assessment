@@ -1,36 +1,39 @@
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
 
+import { PageHeader } from "@/components/common/PageHeader";
 import { PlaceholderPanel } from "@/components/common/PlaceholderPanel";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
-import { appEnv } from "@/utils/env";
+import { paths } from "@/routes/paths";
+import { Link as RouterLink } from "react-router-dom";
 
 export function HomePage() {
   useDocumentTitle("Home");
 
   return (
-    <PlaceholderPanel
-      title="Welcome"
-      description="The application shell is ready. Business features will be added in upcoming milestones."
-    >
-      <Box
-        component="ul"
-        sx={{
-          m: 0,
-          pl: 3,
-          color: "text.secondary",
-          "& li": { mb: 0.75 },
-        }}
+    <Stack spacing={3}>
+      <PageHeader
+        title="Support tickets"
+        subtitle="Manage internal support requests in one place."
+        action={
+          <Button component={RouterLink} to={paths.tickets} variant="contained">
+            View tickets
+          </Button>
+        }
+      />
+
+      <PlaceholderPanel
+        title="Welcome"
+        description="Use the ticket list to browse, search, and manage support requests."
       >
-        <li>React Router with lazy-loaded routes</li>
-        <li>Material UI theme with light and dark mode</li>
-        <li>Axios HTTP client configured via environment variables</li>
-        <li>Global layout, navigation, and error boundary</li>
-      </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>
-        API base URL: {appEnv.apiBaseUrl}
-      </Typography>
-    </PlaceholderPanel>
+        <Stack component="ul" spacing={0.75} sx={{ m: 0, pl: 3, color: "text.secondary" }}>
+          <li>Create and assign tickets to team members</li>
+          <li>Track status from open through resolution</li>
+          <li>Search, filter, and export your tickets</li>
+          <li>Collaborate with comments on each ticket</li>
+        </Stack>
+      </PlaceholderPanel>
+    </Stack>
   );
 }
 

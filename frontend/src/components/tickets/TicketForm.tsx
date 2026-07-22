@@ -1,13 +1,14 @@
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { ContentCard } from "@/components/common/ContentCard";
 import { ControlledSelectField } from "@/components/forms/ControlledSelectField";
 import { ControlledTextField } from "@/components/forms/ControlledTextField";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DESCRIPTION_MAX_LENGTH, TICKET_PRIORITIES, TITLE_MAX_LENGTH } from "@/constants/validation";
 import type { TicketFormValues } from "@/types/ticketForm";
 import { defaultTicketFormValues } from "@/types/ticketForm";
@@ -40,13 +41,15 @@ export function TicketForm({
   onSubmit,
   onCancel,
 }: TicketFormProps) {
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+
   const {
     control,
     register,
     handleSubmit,
     reset,
     setError,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<TicketFormValues>({
     defaultValues,
   });
@@ -67,86 +70,114 @@ export function TicketForm({
     void onSubmit(values);
   });
 
+  const handleCancelClick = () => {
+    if (isDirty) {
+      setConfirmCancelOpen(true);
+      return;
+    }
+
+    onCancel();
+  };
+
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
-      <Stack
-        component="form"
-        spacing={3}
-        onSubmit={(event) => {
-          void handleFormSubmit(event);
-        }}
-        noValidate
-      >
-        {errors.root ? <Alert severity="error">{errors.root.message}</Alert> : null}
-
-        {usersErrorMessage ? (
-          <Alert severity="warning">
-            {usersErrorMessage} You can still save the ticket without changing the assignee.
-          </Alert>
-        ) : null}
-
-        <ControlledTextField<TicketFormValues>
-          name="title"
-          register={register}
-          label="Title"
-          required
-          fullWidth
-          slotProps={{ htmlInput: { maxLength: TITLE_MAX_LENGTH } }}
-          rules={{ validate: validateTitle }}
-          errorMessage={errors.title?.message}
-          disabled={submitting}
-        />
-
-        <ControlledTextField<TicketFormValues>
-          name="description"
-          register={register}
-          label="Description"
-          required
-          fullWidth
-          multiline
-          minRows={4}
-          slotProps={{ htmlInput: { maxLength: DESCRIPTION_MAX_LENGTH } }}
-          rules={{ validate: validateDescription }}
-          errorMessage={errors.description?.message}
-          disabled={submitting}
-        />
-
-        <ControlledSelectField<TicketFormValues>
-          name="priority"
-          control={control}
-          label="Priority"
-          disabled={submitting}
+    <>
+      <ContentCard>
+        <Stack
+          component="form"
+          spacing={3}
+          onSubmit={(event) => {
+            void handleFormSubmit(event);
+          }}
+          noValidate
         >
-          {TICKET_PRIORITIES.map((priority) => (
-            <MenuItem key={priority.value} value={priority.value}>
-              {priority.label}
-            </MenuItem>
-          ))}
-        </ControlledSelectField>
+          {errors.root ? <Alert severity="error">{errors.root.message}</Alert> : null}
 
-        <ControlledSelectField<TicketFormValues>
-          name="assignedUserId"
-          control={control}
-          label="Assignee"
-          disabled={submitting || usersLoading}
-        >
-          <MenuItem value="">Unassigned</MenuItem>
-          {users.map((user) => (
-            <MenuItem key={user.id} value={user.id}>
-              {formatUserName(user)}
-            </MenuItem>
-          ))}
-        </ControlledSelectField>
+          {usersErrorMessage ? (
+            <Alert severity="warning">
+              {usersErrorMessage} You can still save the ticket without changing the assignee.
+            </Alert>
+          ) : null}
 
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "flex-end" }}>
-          <Button type="button" variant="outlined" onClick={onCancel} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="contained" disabled={submitting}>
-            {submitting ? "Saving..." : submitLabel}
-          </Button>
+          <ControlledTextField<TicketFormValues>
+            name="title"
+            register={register}
+            label="Title"
+            required
+            fullWidth
+            slotProps={{ htmlInput: { maxLength: TITLE_MAX_LENGTH } }}
+            rules={{ validate: validateTitle }}
+            errorMessage={errors.title?.message}
+            disabled={submitting}
+          />
+
+          <ControlledTextField<TicketFormValues>
+            name="description"
+            register={register}
+            label="Description"
+            required
+            fullWidth
+            multiline
+            minRows={4}
+            slotProps={{ htmlInput: { maxLength: DESCRIPTION_MAX_LENGTH } }}
+            rules={{ validate: validateDescription }}
+            errorMessage={errors.description?.message}
+            disabled={submitting}
+          />
+
+          <ControlledSelectField<TicketFormValues>
+            name="priority"
+            control={control}
+            label="Priority"
+            disabled={submitting}
+          >
+            {TICKET_PRIORITIES.map((priority) => (
+              <MenuItem key={priority.value} value={priority.value}>
+                {priority.label}
+              </MenuItem>
+            ))}
+          </ControlledSelectField>
+
+          <ControlledSelectField<TicketFormValues>
+            name="assignedUserId"
+            control={control}
+            label="Assignee"
+            disabled={submitting || usersLoading}
+          >
+            <MenuItem value="">Unassigned</MenuItem>
+            {users.map((user) => (
+              <MenuItem key={user.id} value={user.id}>
+                {formatUserName(user)}
+              </MenuItem>
+            ))}
+          </ControlledSelectField>
+
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={2}
+            sx={{ justifyContent: "flex-end" }}
+          >
+            <Button type="button" variant="outlined" onClick={handleCancelClick} disabled={submitting}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="contained" disabled={submitting}>
+              {submitting ? "Saving..." : submitLabel}
+            </Button>
+          </Stack>
         </Stack>
-      </Stack>
-    </Paper>
+      </ContentCard>
+
+      <ConfirmDialog
+        open={confirmCancelOpen}
+        title="Discard changes?"
+        description="You have unsaved changes. Leave without saving?"
+        confirmLabel="Leave"
+        cancelLabel="Stay"
+        onConfirm={() => {
+          setConfirmCancelOpen(false);
+          onCancel();
+        }}
+        onCancel={() => setConfirmCancelOpen(false)}
+      />
+    </>
   );
 }

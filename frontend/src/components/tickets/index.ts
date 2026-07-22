@@ -1,6 +1,8 @@
 export { TicketListErrorState } from "@/components/tickets/TicketListErrorState";
 export { CommentsSection } from "@/components/tickets/comments/CommentsSection";
 export { TicketFilters } from "@/components/tickets/TicketFilters";
+export { TicketFormSkeleton } from "@/components/tickets/TicketFormSkeleton";
+export { TicketLoadErrorAlert } from "@/components/tickets/TicketLoadErrorAlert";
 export { CommentList } from "@/components/tickets/comments/CommentList";
 export { StatusHistoryPlaceholder } from "@/components/tickets/StatusHistoryPlaceholder";
 export { TicketDetailSkeleton } from "@/components/tickets/TicketDetailSkeleton";

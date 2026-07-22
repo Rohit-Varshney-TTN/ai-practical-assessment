@@ -1,9 +1,10 @@
 import Box from "@mui/material/Box";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
+import { ContentCard } from "@/components/common/ContentCard";
 import { DetailField } from "@/components/common/DetailField";
+import { ResponsiveMetadataGrid } from "@/components/common/ResponsiveMetadataGrid";
 import { TicketPriorityChip } from "@/components/tickets/TicketPriorityChip";
 import { TicketStatusChip } from "@/components/tickets/TicketStatusChip";
 import type { TicketDetail } from "@/types/ticket";
@@ -15,7 +16,7 @@ type TicketInfoCardProps = {
 
 export function TicketInfoCard({ ticket }: TicketInfoCardProps) {
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
+    <ContentCard>
       <Stack spacing={3}>
         <Box>
           <Typography variant="overline" color="text.secondary">
@@ -26,17 +27,7 @@ export function TicketInfoCard({ ticket }: TicketInfoCardProps) {
           </Typography>
         </Box>
 
-        <Box
-          sx={{
-            display: "grid",
-            gap: 2,
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, 1fr)",
-              md: "repeat(3, 1fr)",
-            },
-          }}
-        >
+        <ResponsiveMetadataGrid>
           <DetailField label="Status" value={<TicketStatusChip status={ticket.status} />} />
           <DetailField
             label="Priority"
@@ -58,8 +49,8 @@ export function TicketInfoCard({ ticket }: TicketInfoCardProps) {
             label="Updated date"
             value={formatDateTime(ticket.updated_at)}
           />
-        </Box>
+        </ResponsiveMetadataGrid>
       </Stack>
-    </Paper>
+    </ContentCard>
   );
 }

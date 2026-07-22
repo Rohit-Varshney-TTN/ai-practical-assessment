@@ -1,18 +1,19 @@
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import Alert from "@mui/material/Alert";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+
+import { ContentCard } from "@/components/common/ContentCard";
 
 /**
  * Placeholder for a future status transition history timeline.
  */
 export function StatusHistoryPlaceholder() {
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
+    <ContentCard>
       <Stack spacing={1.5}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <HistoryOutlinedIcon color="action" fontSize="small" />
+          <HistoryOutlinedIcon color="action" fontSize="small" aria-hidden />
           <Typography variant="h6" component="h2">
             Status history
           </Typography>
@@ -21,6 +22,6 @@ export function StatusHistoryPlaceholder() {
           Status transition history will be available in a future release.
         </Alert>
       </Stack>
-    </Paper>
+    </ContentCard>
   );
 }

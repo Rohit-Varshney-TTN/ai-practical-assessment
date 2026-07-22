@@ -1,18 +1,19 @@
 import Divider from "@mui/material/Divider";
-import Paper from "@mui/material/Paper";
-import Typography from "@mui/material/Typography";
 import { useState } from "react";
 
+import { ContentCard } from "@/components/common/ContentCard";
+import { SectionHeading } from "@/components/common/SectionHeading";
 import { CommentForm } from "@/components/tickets/comments/CommentForm";
 import { CommentList } from "@/components/tickets/comments/CommentList";
 import {
   CommentFormSkeleton,
   CommentListSkeleton,
 } from "@/components/tickets/comments/CommentListSkeleton";
+import { FeedbackAlert } from "@/components/ui/FeedbackAlert";
 import { RequestErrorAlert } from "@/components/ui/RequestErrorAlert";
 import { useComments } from "@/hooks/useComments";
 import type { CommentFormValues } from "@/components/tickets/comments/CommentForm";
-import { ApiError } from "@/utils/apiError";
+import { toApiError } from "@/utils/apiError";
 
 type CommentsSectionProps = {
   ticketId: string;
@@ -20,31 +21,34 @@ type CommentsSectionProps = {
 
 export function CommentsSection({ ticketId }: CommentsSectionProps) {
   const { comments, loading, error, submitting, reload, addComment } = useComments(ticketId);
-  const [serverError, setServerError] = useState<ApiError | null>(null);
+  const [serverError, setServerError] = useState<ReturnType<typeof toApiError> | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const handleSubmit = async (values: CommentFormValues) => {
     setServerError(null);
+    setSuccessMessage(null);
 
     try {
       await addComment(values.message);
+      setSuccessMessage("Comment posted successfully.");
     } catch (error) {
-      setServerError(
-        error instanceof ApiError
-          ? error
-          : new ApiError("Unable to add comment.", {
-              code: "UNKNOWN_ERROR",
-              status: 0,
-            }),
-      );
+      setServerError(toApiError(error, "Unable to add comment."));
       throw error;
     }
   };
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 } }}>
-      <Typography variant="h6" component="h2" gutterBottom>
-        Comments
-      </Typography>
+    <ContentCard aria-busy={loading} aria-label="Comments">
+      <SectionHeading id="comments-heading">Comments</SectionHeading>
+
+      {successMessage ? (
+        <FeedbackAlert
+          severity="success"
+          message={successMessage}
+          onClose={() => setSuccessMessage(null)}
+          sx={{ mb: 2 }}
+        />
+      ) : null}
 
       {loading ? <CommentListSkeleton /> : null}
 
@@ -69,6 +73,6 @@ export function CommentsSection({ ticketId }: CommentsSectionProps) {
           onSubmit={handleSubmit}
         />
       )}
-    </Paper>
+    </ContentCard>
   );
 }

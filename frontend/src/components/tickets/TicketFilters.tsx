@@ -4,12 +4,12 @@ import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import { useEffect, useState } from "react";
 
+import { ContentCard } from "@/components/common/ContentCard";
 import {
   TICKET_FILTER_PRIORITIES,
   TICKET_SEARCH_DEBOUNCE_MS,
@@ -80,7 +80,7 @@ export function TicketFilters({
   }, [debouncedDescription, filters.description, onFiltersChange]);
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, mb: 3 }}>
+    <ContentCard sx={{ p: { xs: 2, md: 2.5 }, mb: 3 }}>
       <Stack spacing={2}>
         <Box
           sx={{
@@ -201,6 +201,6 @@ export function TicketFilters({
           </Button>
         </Stack>
       </Stack>
-    </Paper>
+    </ContentCard>
   );
 }

@@ -1,6 +1,7 @@
-import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
+
+import { ContentCard } from "@/components/common/ContentCard";
 
 type PlaceholderPanelProps = {
   title: string;
@@ -17,14 +18,7 @@ export function PlaceholderPanel({
   children,
 }: PlaceholderPanelProps) {
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 3, md: 4 },
-        border: 1,
-        borderColor: "divider",
-      }}
-    >
+    <ContentCard elevation={0} sx={{ p: { xs: 3, md: 4 } }}>
       <Typography variant="h4" component="h1" gutterBottom>
         {title}
       </Typography>
@@ -34,6 +28,6 @@ export function PlaceholderPanel({
         </Typography>
       ) : null}
       {children}
-    </Paper>
+    </ContentCard>
   );
 }

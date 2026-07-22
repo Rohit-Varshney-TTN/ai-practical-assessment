@@ -59,3 +59,11 @@ export function parseApiError(error: unknown): ApiError {
     status: 0,
   });
 }
+
+export function toApiError(error: unknown, fallbackMessage: string): ApiError {
+  if (error instanceof ApiError) {
+    return error;
+  }
+
+  return parseApiError(error instanceof Error ? error : new Error(fallbackMessage));
+}

@@ -1,10 +1,11 @@
-import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import TablePagination from "@mui/material/TablePagination";
 import Button from "@mui/material/Button";
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { FeedbackAlert } from "@/components/ui/FeedbackAlert";
 import { TicketFilters } from "@/components/tickets/TicketFilters";
 import { TicketListErrorState } from "@/components/tickets/TicketListErrorState";
 import { TicketTable } from "@/components/tickets/TicketTable";
@@ -19,7 +20,7 @@ import { useUsers } from "@/hooks/useUsers";
 import { paths } from "@/routes/paths";
 import { exportTicketsCsv } from "@/services/tickets";
 import type { TicketListParams, TicketOrderingField } from "@/types/ticket";
-import { ApiError } from "@/utils/apiError";
+import { toApiError } from "@/utils/apiError";
 import {
   clearTicketFilterParams,
   hasActiveTicketFilters,
@@ -146,13 +147,7 @@ export function TicketListPage() {
             : "Export complete. No tickets matched the current filters.",
       });
     } catch (error) {
-      const apiError =
-        error instanceof ApiError
-          ? error
-          : new ApiError("Unable to export tickets.", {
-              code: "UNKNOWN_ERROR",
-              status: 0,
-            });
+      const apiError = toApiError(error, "Unable to export tickets.");
 
       setExportMessage({
         severity: "error",
@@ -202,19 +197,18 @@ export function TicketListPage() {
       />
 
       {exportMessage ? (
-        <Alert
+        <FeedbackAlert
           severity={exportMessage.severity}
+          message={exportMessage.text}
           onClose={() => setExportMessage(null)}
           sx={{ mb: 2 }}
-        >
-          {exportMessage.text}
-        </Alert>
+        />
       ) : null}
 
       {error ? <TicketListErrorState error={error} onRetry={reload} /> : null}
 
       {!error ? (
-        <>
+        <Box aria-busy={loading} aria-live="polite">
           <TicketTable
             tickets={data?.results ?? []}
             loading={loading}
@@ -235,7 +229,7 @@ export function TicketListPage() {
             disabled={loading && !data}
             sx={{ mt: 1 }}
           />
-        </>
+        </Box>
       ) : null}
     </>
   );
