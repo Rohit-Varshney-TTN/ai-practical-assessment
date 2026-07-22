@@ -1,1 +1,3 @@
-"""DRF views and viewsets for the comments app."""
+from apps.comments.api.views.comment import TicketCommentViewSet
+
+__all__ = ["TicketCommentViewSet"]
