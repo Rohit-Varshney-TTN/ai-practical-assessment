@@ -1,0 +1,1 @@
+"""Ticket comment bounded context."""
