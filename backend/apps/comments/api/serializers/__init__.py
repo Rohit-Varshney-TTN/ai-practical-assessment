@@ -1,1 +1,6 @@
-"""DRF serializers for the comments app."""
+from apps.comments.api.serializers.comment import CommentCreateSerializer, CommentReadSerializer
+
+__all__ = [
+    "CommentCreateSerializer",
+    "CommentReadSerializer",
+]
