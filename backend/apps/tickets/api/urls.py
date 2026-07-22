@@ -6,12 +6,13 @@ from django.urls import URLPattern, URLResolver, include, path
 from rest_framework.routers import DefaultRouter
 
 from apps.comments.api.views import TicketCommentViewSet
-from apps.tickets.api.views import TicketViewSet
+from apps.tickets.api.views import TicketExportView, TicketViewSet
 
 router = DefaultRouter()
 router.register("tickets", TicketViewSet, basename="ticket")
 
 urlpatterns: list[URLPattern | URLResolver] = [
+    path("tickets/export/", TicketExportView.as_view(), name="ticket-export"),
     path("", include(router.urls)),
     path(
         "tickets/<uuid:ticket_pk>/comments/",

@@ -1,3 +1,4 @@
+from apps.tickets.api.views.export import TicketExportView
 from apps.tickets.api.views.ticket import TicketViewSet
 
-__all__ = ["TicketViewSet"]
+__all__ = ["TicketExportView", "TicketViewSet"]

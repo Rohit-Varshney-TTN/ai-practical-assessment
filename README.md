@@ -138,6 +138,21 @@ Invalid `ordering` values return `400 VALIDATION_ERROR`.
 GET /api/v1/tickets/?search=vpn&status=open&priority=high&ordering=-updated_at&page=1&page_size=25
 ```
 
+### Ticket CSV export
+
+`GET /api/v1/tickets/export/` downloads a CSV file. It accepts the same **search**, **filter**, and **ordering** query parameters as the ticket list endpoint, but export scope is always limited to tickets **created by the authenticated user** (BR-09). Filters cannot expand beyond that scope.
+
+| Response header | Value |
+|-----------------|-------|
+| `Content-Type` | `text/csv` |
+| `Content-Disposition` | `attachment; filename="my-tickets-YYYY-MM-DD.csv"` |
+
+CSV columns: `id`, `title`, `description`, `priority`, `status`, `assigned_user_email`, `created_by_email`, `created_at`, `updated_at`.
+
+```http
+GET /api/v1/tickets/export/?status=open&search=vpn&ordering=-updated_at
+```
+
 ## Contributing
 
 > To be completed during implementation.
