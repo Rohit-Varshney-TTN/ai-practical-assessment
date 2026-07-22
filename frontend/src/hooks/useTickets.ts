@@ -19,13 +19,31 @@ const initialState: UseTicketsState = {
 
 export function useTickets(params: TicketListParams) {
   const [state, setState] = useState<UseTicketsState>(initialState);
-  const { page = 1, pageSize = 25, ordering = "-created_at" } = params;
+  const {
+    page = 1,
+    pageSize = 25,
+    ordering = "-created_at",
+    title,
+    description,
+    status,
+    priority,
+    assignedUser,
+  } = params;
 
   const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true, error: null }));
 
     try {
-      const data = await fetchTickets({ page, pageSize, ordering });
+      const data = await fetchTickets({
+        page,
+        pageSize,
+        ordering,
+        title,
+        description,
+        status,
+        priority,
+        assignedUser,
+      });
       setState({ data, loading: false, error: null });
     } catch (error) {
       setState({
@@ -37,7 +55,16 @@ export function useTickets(params: TicketListParams) {
         }),
       });
     }
-  }, [ordering, page, pageSize]);
+  }, [
+    assignedUser,
+    description,
+    ordering,
+    page,
+    pageSize,
+    priority,
+    status,
+    title,
+  ]);
 
   useEffect(() => {
     void load();

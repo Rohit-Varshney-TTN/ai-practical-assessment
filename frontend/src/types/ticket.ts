@@ -28,6 +28,11 @@ export interface TicketListParams {
   page?: number;
   pageSize?: number;
   ordering?: string;
+  title?: string;
+  description?: string;
+  status?: TicketStatus;
+  priority?: TicketPriority;
+  assignedUser?: string;
 }
 
 export interface TicketDetail extends Ticket {

@@ -1,9 +1,11 @@
+import Alert from "@mui/material/Alert";
 import TablePagination from "@mui/material/TablePagination";
 import Button from "@mui/material/Button";
-import { useCallback, useMemo, type ChangeEvent } from "react";
+import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 
 import { PageHeader } from "@/components/common/PageHeader";
+import { TicketFilters } from "@/components/tickets/TicketFilters";
 import { TicketListErrorState } from "@/components/tickets/TicketListErrorState";
 import { TicketTable } from "@/components/tickets/TicketTable";
 import {
@@ -13,35 +15,42 @@ import {
 } from "@/components/tables";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useTickets } from "@/hooks/useTickets";
+import { useUsers } from "@/hooks/useUsers";
 import { paths } from "@/routes/paths";
-import type { TicketOrderingField } from "@/types/ticket";
-
-const DEFAULT_ORDERING = "-created_at";
-const DEFAULT_PAGE_SIZE = 25;
-
-function parsePositiveInt(value: string | null, fallback: number): number {
-  const parsed = Number.parseInt(value ?? "", 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
+import { exportTicketsCsv } from "@/services/tickets";
+import type { TicketListParams, TicketOrderingField } from "@/types/ticket";
+import { ApiError } from "@/utils/apiError";
+import {
+  clearTicketFilterParams,
+  hasActiveTicketFilters,
+  parseTicketListParams,
+  ticketFiltersToQueryUpdates,
+  triggerBrowserDownload,
+} from "@/utils/ticketListParams";
 
 export function TicketListPage() {
   useDocumentTitle("Tickets");
   const [searchParams, setSearchParams] = useSearchParams();
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState<{
+    severity: "success" | "error";
+    text: string;
+  } | null>(null);
 
-  const page = parsePositiveInt(searchParams.get("page"), 1);
-  const pageSize = parsePositiveInt(searchParams.get("page_size"), DEFAULT_PAGE_SIZE);
-  const ordering = searchParams.get("ordering") ?? DEFAULT_ORDERING;
-
-  const { orderBy, order } = useMemo(
-    () => orderingToSortState(ordering),
-    [ordering],
+  const listParams = useMemo(
+    () => parseTicketListParams(searchParams),
+    [searchParams],
   );
 
-  const { data, loading, error, reload } = useTickets({
-    page,
-    pageSize,
-    ordering,
-  });
+  const { orderBy, order } = useMemo(
+    () => orderingToSortState(listParams.ordering ?? "-created_at"),
+    [listParams.ordering],
+  );
+
+  const { data, loading, error, reload } = useTickets(listParams);
+  const { data: users, loading: usersLoading } = useUsers();
+
+  const hasActiveFilters = hasActiveTicketFilters(listParams);
 
   const updateParams = useCallback(
     (updates: Record<string, string | null>) => {
@@ -59,6 +68,42 @@ export function TicketListPage() {
     },
     [searchParams, setSearchParams],
   );
+
+  const handleFiltersChange = useCallback(
+    (
+      updates: Partial<
+        Pick<
+          TicketListParams,
+          "title" | "description" | "status" | "priority" | "assignedUser"
+        >
+      >,
+    ) => {
+      const nextFilters = {
+        title: updates.title !== undefined ? updates.title : listParams.title,
+        description:
+          updates.description !== undefined ? updates.description : listParams.description,
+        status: updates.status !== undefined ? updates.status : listParams.status,
+        priority: updates.priority !== undefined ? updates.priority : listParams.priority,
+        assignedUser:
+          updates.assignedUser !== undefined
+            ? updates.assignedUser
+            : listParams.assignedUser,
+      };
+
+      updateParams({
+        ...ticketFiltersToQueryUpdates(nextFilters),
+        page: "1",
+      });
+    },
+    [listParams, updateParams],
+  );
+
+  const handleClearFilters = useCallback(() => {
+    updateParams({
+      ...clearTicketFilterParams(),
+      page: "1",
+    });
+  }, [updateParams]);
 
   const handleSort = (field: TicketOrderingField) => {
     const isSameField = orderBy === field;
@@ -82,6 +127,49 @@ export function TicketListPage() {
     });
   };
 
+  const handleExport = async () => {
+    setExporting(true);
+    setExportMessage(null);
+
+    try {
+      const { blob, filename } = await exportTicketsCsv(listParams);
+      triggerBrowserDownload(blob, filename);
+
+      const csvText = await blob.text();
+      const dataRowCount = Math.max(csvText.trim().split("\n").length - 1, 0);
+
+      setExportMessage({
+        severity: "success",
+        text:
+          dataRowCount > 0
+            ? "Export complete."
+            : "Export complete. No tickets matched the current filters.",
+      });
+    } catch (error) {
+      const apiError =
+        error instanceof ApiError
+          ? error
+          : new ApiError("Unable to export tickets.", {
+              code: "UNKNOWN_ERROR",
+              status: 0,
+            });
+
+      setExportMessage({
+        severity: "error",
+        text:
+          apiError.status === 429
+            ? "Too many export requests. Try again later."
+            : apiError.message,
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const emptyDescription = hasActiveFilters
+    ? "No tickets match your search or filters."
+    : "There are no tickets to display yet.";
+
   return (
     <>
       <PageHeader
@@ -94,6 +182,35 @@ export function TicketListPage() {
         }
       />
 
+      <TicketFilters
+        filters={{
+          title: listParams.title,
+          description: listParams.description,
+          status: listParams.status,
+          priority: listParams.priority,
+          assignedUser: listParams.assignedUser,
+        }}
+        hasActiveFilters={hasActiveFilters}
+        users={users}
+        usersLoading={usersLoading}
+        exporting={exporting}
+        onFiltersChange={handleFiltersChange}
+        onClearFilters={handleClearFilters}
+        onExport={() => {
+          void handleExport();
+        }}
+      />
+
+      {exportMessage ? (
+        <Alert
+          severity={exportMessage.severity}
+          onClose={() => setExportMessage(null)}
+          sx={{ mb: 2 }}
+        >
+          {exportMessage.text}
+        </Alert>
+      ) : null}
+
       {error ? <TicketListErrorState error={error} onRetry={reload} /> : null}
 
       {!error ? (
@@ -104,14 +221,15 @@ export function TicketListPage() {
             orderBy={orderBy as TicketOrderingField}
             order={order}
             onSort={handleSort}
+            emptyDescription={emptyDescription}
           />
 
           <TablePagination
             component="div"
             count={data?.count ?? 0}
-            page={Math.max(page - 1, 0)}
+            page={Math.max((listParams.page ?? 1) - 1, 0)}
             onPageChange={handlePageChange}
-            rowsPerPage={pageSize}
+            rowsPerPage={listParams.pageSize ?? 25}
             onRowsPerPageChange={handleRowsPerPageChange}
             rowsPerPageOptions={[10, 25, 50]}
             disabled={loading && !data}

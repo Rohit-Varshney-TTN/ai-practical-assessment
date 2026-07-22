@@ -28,7 +28,8 @@ const TICKET_COLUMNS: SortableColumn<TicketColumnId>[] = [
   { id: "status", label: "Status" },
   { id: "priority", label: "Priority", sortable: true },
   { id: "assignee", label: "Assignee" },
-  { id: "created_at", label: "Created Date", sortable: true },
+  { id: "created_at", label: "Created", sortable: true },
+  { id: "updated_at", label: "Updated", sortable: true },
   { id: "actions", label: "Actions", align: "right", width: 96 },
 ];
 
@@ -45,6 +46,7 @@ type TicketTableProps = {
   orderBy: TicketOrderingField;
   order: SortDirection;
   onSort: (field: TicketOrderingField) => void;
+  emptyDescription?: string;
 };
 
 export function TicketTable({
@@ -53,6 +55,7 @@ export function TicketTable({
   orderBy,
   order,
   onSort,
+  emptyDescription = "There are no tickets to display yet.",
 }: TicketTableProps) {
   const handleSort = (field: TicketColumnId) => {
     if (!SORTABLE_FIELDS.has(field as TicketOrderingField)) {
@@ -78,7 +81,7 @@ export function TicketTable({
             <TableEmptyState
               colSpan={TICKET_COLUMNS.length}
               title="No tickets found"
-              description="There are no tickets to display yet."
+              description={emptyDescription}
             />
           ) : (
             tickets.map((ticket) => (
@@ -106,6 +109,11 @@ export function TicketTable({
                 <TableCell>
                   <Typography variant="body2" color="text.secondary" noWrap>
                     {formatDateTime(ticket.created_at)}
+                  </Typography>
+                </TableCell>
+                <TableCell>
+                  <Typography variant="body2" color="text.secondary" noWrap>
+                    {formatDateTime(ticket.updated_at)}
                   </Typography>
                 </TableCell>
                 <TableCell align="right">

@@ -3,21 +3,43 @@ import type { Ticket, TicketDetail, TicketListParams } from "@/types/ticket";
 import type { CreateTicketPayload, UpdateTicketPayload } from "@/types/ticketForm";
 import { apiPaths } from "@/services/api/constants";
 import { httpClient } from "@/services/httpClient";
+import {
+  buildTicketApiParams,
+  extractDownloadFilename,
+} from "@/utils/ticketListParams";
 
 export async function fetchTickets(
   params: TicketListParams = {},
 ): Promise<PaginatedResponse<Ticket>> {
-  const { page = 1, pageSize = 25, ordering = "-created_at" } = params;
-
   const response = await httpClient.get<PaginatedResponse<Ticket>>(apiPaths.tickets, {
-    params: {
-      page,
-      page_size: pageSize,
-      ordering,
-    },
+    params: buildTicketApiParams(params),
   });
 
   return response.data;
+}
+
+export type ExportTicketsResult = {
+  blob: Blob;
+  filename: string;
+};
+
+export async function exportTicketsCsv(
+  params: TicketListParams = {},
+): Promise<ExportTicketsResult> {
+  const response = await httpClient.get<Blob>(`${apiPaths.tickets}/export/`, {
+    params: buildTicketApiParams(params, { includePagination: false }),
+    responseType: "blob",
+  });
+
+  const filename = extractDownloadFilename(
+    response.headers["content-disposition"],
+    `my-tickets-${new Date().toISOString().slice(0, 10)}.csv`,
+  );
+
+  return {
+    blob: response.data,
+    filename,
+  };
 }
 
 export async function fetchTicketById(ticketId: string): Promise<TicketDetail> {
