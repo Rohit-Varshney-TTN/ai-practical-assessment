@@ -2,16 +2,14 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
-from pathlib import Path
 
-from dotenv import load_dotenv
+from config.env import load_environment
 
 
 def main() -> None:
-    repo_root = Path(__file__).resolve().parent.parent
-    load_dotenv(repo_root / ".env")
-
+    load_environment()
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
+
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

@@ -6,13 +6,10 @@ Exposes the ASGI callable as a module-level variable named ``application``.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
-from dotenv import load_dotenv
+from config.env import load_environment
 
-repo_root = Path(__file__).resolve().parent.parent.parent
-load_dotenv(repo_root / ".env")
-
+load_environment()
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
 
 from django.core.asgi import get_asgi_application  # noqa: E402

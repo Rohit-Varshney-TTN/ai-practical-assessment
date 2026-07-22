@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 
-const APP_NAME = "Support Tickets";
+import { appEnv } from "@/utils/env";
 
 export function useDocumentTitle(title?: string): void {
   useEffect(() => {
-    document.title = title ? `${title} | ${APP_NAME}` : APP_NAME;
+    document.title = title ? `${title} | ${appEnv.appName}` : appEnv.appName;
 
     return () => {
-      document.title = APP_NAME;
+      document.title = appEnv.appName;
     };
   }, [title]);
 }

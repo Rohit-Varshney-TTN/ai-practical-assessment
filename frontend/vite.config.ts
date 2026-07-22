@@ -4,6 +4,8 @@ import react from "@vitejs/plugin-react";
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Load VITE_* variables from the repository-root .env (see .env.example).
+  envDir: path.resolve(__dirname, ".."),
   plugins: [react()],
   resolve: {
     alias: {
@@ -12,6 +14,6 @@ export default defineConfig({
   },
   server: {
     host: true,
-    port: 5173,
+    port: Number(process.env.FRONTEND_PORT) || 5173,
   },
 });

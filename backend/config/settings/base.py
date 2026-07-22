@@ -1,42 +1,26 @@
 """
 Shared Django settings for the Support Ticket Management System.
 
-Environment variables are loaded via python-dotenv in manage.py, wsgi.py, and asgi.py.
+Environment variables are loaded from the repository-root ``.env`` file.
+See ``.env.example`` for documentation of each variable.
 """
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
+from config.env import (
+    database_settings,
+    env,
+    env_bool,
+    env_list,
+    load_environment,
+)
+
+load_environment()
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-REPO_ROOT = BASE_DIR.parent
 
-
-def env(key: str, default: str | None = None) -> str:
-    """Read a required or optional environment variable."""
-    value = os.environ.get(key, default)
-    if value is None:
-        raise ValueError(f"Missing required environment variable: {key}")
-    return value
-
-
-def env_bool(key: str, default: bool = False) -> bool:
-    """Parse a boolean environment variable."""
-    raw = os.environ.get(key)
-    if raw is None:
-        return default
-    return raw.strip().lower() in {"1", "true", "yes", "on"}
-
-
-def env_list(key: str, default: list[str] | None = None) -> list[str]:
-    """Parse a comma-separated list from the environment."""
-    raw = os.environ.get(key)
-    if raw is None:
-        return default or []
-    return [item.strip() for item in raw.split(",") if item.strip()]
-
-
-SECRET_KEY = env("SECRET_KEY", "django-insecure-change-me-before-production")
+SECRET_KEY = env("SECRET_KEY", "local-dev-only-replace-before-production")
 
 DEBUG = env_bool("DEBUG", default=False)
 
@@ -95,20 +79,9 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# Database — PostgreSQL placeholders (connection wired in M-04)
+# Database — PostgreSQL via DATABASE_URL or POSTGRES_* (see .env.example)
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("POSTGRES_DB", "support_tickets"),
-        "USER": env("POSTGRES_USER", "support_user"),
-        "PASSWORD": env("POSTGRES_PASSWORD", ""),
-        "HOST": env("POSTGRES_HOST", "localhost"),
-        "PORT": env("POSTGRES_PORT", "5432"),
-        "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
-        "OPTIONS": {},
-    }
-}
+DATABASES = database_settings()
 
 # Password validation
 
@@ -178,7 +151,7 @@ SPECTACULAR_SETTINGS = {
 
 # Logging — structured placeholders (handlers wired per environment)
 
-LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
+LOG_LEVEL = env("LOG_LEVEL", "INFO")
 
 LOGGING = {
     "version": 1,

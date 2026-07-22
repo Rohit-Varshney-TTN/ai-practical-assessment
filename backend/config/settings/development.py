@@ -1,13 +1,17 @@
 """Development settings — local debugging and verbose logging."""
 from __future__ import annotations
 
+from config.env import env_bool, env_list
+
 from .base import *  # noqa: F403
 
-DEBUG = True
+DEBUG = env_bool("DEBUG", default=True)
 
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = env_list(
+    "ALLOWED_HOSTS",
+    default=["localhost", "127.0.0.1", "backend", "0.0.0.0"],
+)
 
-# Development: allow all origins when CORS_ALLOWED_ORIGINS is not restrictive enough locally.
 # Production must never use this setting.
 CORS_ALLOW_ALL_ORIGINS = False
 

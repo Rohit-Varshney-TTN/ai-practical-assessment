@@ -9,6 +9,7 @@ import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { Outlet } from "react-router-dom";
 
+import { appEnv } from "@/utils/env";
 import { useThemeMode } from "@/context/ThemeModeContext";
 
 export function AppLayout() {
@@ -20,7 +21,7 @@ export function AppLayout() {
         <Toolbar>
           <ConfirmationNumberOutlinedIcon sx={{ mr: 1.5 }} />
           <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-            Support Tickets
+            {appEnv.appName}
           </Typography>
           <IconButton
             color="inherit"
