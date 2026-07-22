@@ -2,13 +2,14 @@ import { lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
 import { AppLayout } from "@/layouts/AppLayout";
+import { paths } from "@/routes/paths";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 export const router = createBrowserRouter([
   {
-    path: "/",
+    path: paths.home,
     element: <AppLayout />,
     children: [
       {

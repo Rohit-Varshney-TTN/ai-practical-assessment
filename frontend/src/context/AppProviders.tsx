@@ -1,9 +1,10 @@
 import CssBaseline from "@mui/material/CssBaseline";
+import GlobalStyles from "@mui/material/GlobalStyles";
 import { ThemeProvider } from "@mui/material/styles";
 import type { ReactNode } from "react";
 
 import { ThemeModeProvider, useThemeMode } from "@/context/ThemeModeContext";
-import { darkTheme, lightTheme } from "@/theme/theme";
+import { darkTheme, globalStyles, lightTheme } from "@/theme";
 
 type AppProvidersProps = {
   children: ReactNode;
@@ -11,10 +12,12 @@ type AppProvidersProps = {
 
 function ThemedApp({ children }: AppProvidersProps) {
   const { mode } = useThemeMode();
+  const theme = mode === "light" ? lightTheme : darkTheme;
 
   return (
-    <ThemeProvider theme={mode === "light" ? lightTheme : darkTheme}>
+    <ThemeProvider theme={theme}>
       <CssBaseline />
+      <GlobalStyles styles={globalStyles(theme)} />
       {children}
     </ThemeProvider>
   );

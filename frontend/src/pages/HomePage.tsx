@@ -1,44 +1,36 @@
 import Box from "@mui/material/Box";
-import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 
+import { PlaceholderPanel } from "@/components/common/PlaceholderPanel";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { appEnv } from "@/utils/env";
 
 export function HomePage() {
   useDocumentTitle("Home");
 
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: { xs: 3, md: 4 },
-        border: 1,
-        borderColor: "divider",
-      }}
+    <PlaceholderPanel
+      title="Welcome"
+      description="The application shell is ready. Business features will be added in upcoming milestones."
     >
-      <Typography variant="h4" component="h1" gutterBottom>
-        Application shell ready
-      </Typography>
-      <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-        The frontend foundation is initialized with routing, layouts, Material UI,
-        and a shared HTTP client. Business pages and API integration will be added
-        in later milestones.
-      </Typography>
       <Box
         component="ul"
         sx={{
           m: 0,
           pl: 3,
           color: "text.secondary",
-          "& li": { mb: 0.5 },
+          "& li": { mb: 0.75 },
         }}
       >
-        <li>React Router with lazy-loaded pages</li>
-        <li>App and auth layout shells</li>
-        <li>Axios client placeholder in services/</li>
-        <li>Theme mode context with light/dark support</li>
+        <li>React Router with lazy-loaded routes</li>
+        <li>Material UI theme with light and dark mode</li>
+        <li>Axios HTTP client configured via environment variables</li>
+        <li>Global layout, navigation, and error boundary</li>
       </Box>
-    </Paper>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>
+        API base URL: {appEnv.apiBaseUrl}
+      </Typography>
+    </PlaceholderPanel>
   );
 }
 

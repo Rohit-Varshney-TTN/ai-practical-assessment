@@ -5,31 +5,50 @@ import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import IconButton from "@mui/material/IconButton";
+import Stack from "@mui/material/Stack";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { Outlet } from "react-router-dom";
 
-import { appEnv } from "@/utils/env";
+import { MainNav } from "@/components/navigation/MainNav";
 import { useThemeMode } from "@/context/ThemeModeContext";
+import { appEnv } from "@/utils/env";
 
+/**
+ * Primary application shell with header navigation, content area, and footer.
+ */
 export function AppLayout() {
   const { mode, toggleMode } = useThemeMode();
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
       <AppBar position="static" elevation={0}>
-        <Toolbar>
-          <ConfirmationNumberOutlinedIcon sx={{ mr: 1.5 }} />
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+        <Toolbar sx={{ gap: 2 }}>
+          <ConfirmationNumberOutlinedIcon sx={{ mr: 0.5 }} />
+          <Typography
+            variant="h6"
+            component="div"
+            sx={{ mr: { xs: 0, md: 2 }, whiteSpace: "nowrap" }}
+          >
             {appEnv.appName}
           </Typography>
-          <IconButton
-            color="inherit"
-            onClick={toggleMode}
-            aria-label={mode === "light" ? "Switch to dark mode" : "Switch to light mode"}
-          >
-            {mode === "light" ? <DarkModeOutlinedIcon /> : <LightModeOutlinedIcon />}
-          </IconButton>
+          <Box sx={{ flexGrow: 1, display: { xs: "none", sm: "block" } }}>
+            <MainNav />
+          </Box>
+          <Stack direction="row" spacing={1} sx={{ ml: "auto" }}>
+            <Box sx={{ display: { xs: "block", sm: "none" } }}>
+              <MainNav />
+            </Box>
+            <IconButton
+              color="inherit"
+              onClick={toggleMode}
+              aria-label={
+                mode === "light" ? "Switch to dark mode" : "Switch to light mode"
+              }
+            >
+              {mode === "light" ? <DarkModeOutlinedIcon /> : <LightModeOutlinedIcon />}
+            </IconButton>
+          </Stack>
         </Toolbar>
       </AppBar>
 
