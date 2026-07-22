@@ -1,3 +1,4 @@
+import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -18,12 +19,13 @@ const navItems: NavItem[] = [
     to: paths.home,
     icon: <HomeOutlinedIcon fontSize="small" />,
   },
+  {
+    label: "Tickets",
+    to: paths.tickets,
+    icon: <ConfirmationNumberOutlinedIcon fontSize="small" />,
+  },
 ];
 
-/**
- * Primary application navigation.
- * Additional items are added when business pages ship.
- */
 export function MainNav() {
   const location = useLocation();
 

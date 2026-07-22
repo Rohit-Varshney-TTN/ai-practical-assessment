@@ -1,7 +1,8 @@
 /**
  * Central route path constants.
- * Business routes are added here as features are implemented.
  */
 export const paths = {
   home: "/",
+  tickets: "/tickets",
+  ticketDetail: (ticketId: string) => `/tickets/${ticketId}`,
 } as const;
