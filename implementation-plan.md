@@ -8,46 +8,46 @@ This document is the execution roadmap for the internal **Support Ticket Managem
 
 ## Reference Documents
 
-| Document | Role |
-|----------|------|
+| Document                     | Role                                                     |
+| ---------------------------- | -------------------------------------------------------- |
 | `requirements-analysis.md` | Functional and non-functional requirements (FR, NFR, BR) |
-| `acceptance-criteria.md` | Testable acceptance criteria and QA scenarios |
-| `design-notes.md` | Design decisions (to be completed during design phase) |
-| `api-contract.md` | API contract (to be completed during design phase) |
-| `data-model.md` | Data model (to be completed during design phase) |
-| `.cursor/rules/` | Engineering standards and conventions |
+| `acceptance-criteria.md`   | Testable acceptance criteria and QA scenarios            |
+| `design-notes.md`          | Design decisions (to be completed during design phase)   |
+| `api-contract.md`          | API contract (to be completed during design phase)       |
+| `data-model.md`            | Data model (to be completed during design phase)         |
+| `.cursor/rules/`           | Engineering standards and conventions                    |
 
 ## Planning Assumptions
 
-| ID | Assumption |
-|----|------------|
-| PA-01 | Development follows layered architecture: API → Services → Selectors → Models |
-| PA-02 | Business logic resides in services, not views or serializers |
-| PA-03 | New tickets are created with status **Open** |
-| PA-04 | All authenticated internal users share equal permissions until roles are defined |
-| PA-05 | Open questions marked **[PENDING]** in requirements must be resolved before the affected milestone begins |
-| PA-06 | Each milestone produces a shippable, verifiable increment |
-| PA-07 | Git workflow follows Conventional Commits; branches named `feature/<ticket>-<summary>` or `cursor/<ticket>-<summary>` |
+| ID    | Assumption                                                                                                               |
+| ----- | ------------------------------------------------------------------------------------------------------------------------ |
+| PA-01 | Development follows layered architecture: API → Services → Selectors → Models                                         |
+| PA-02 | Business logic resides in services, not views or serializers                                                             |
+| PA-03 | New tickets are created with status**Open**                                                                        |
+| PA-04 | All authenticated internal users share equal permissions until roles are defined                                         |
+| PA-05 | Open questions marked**[PENDING]** in requirements must be resolved before the affected milestone begins           |
+| PA-06 | Each milestone produces a shippable, verifiable increment                                                                |
+| PA-07 | Git workflow follows Conventional Commits; branches named`feature/<ticket>-<summary>` or `cursor/<ticket>-<summary>` |
 
 ## Open Questions — Resolution Schedule
 
 Resolve before the stated milestone to avoid rework.
 
-| OQ | Topic | Resolve Before |
-|----|-------|----------------|
-| OQ-01 | Priority enumeration and default | M-06 |
-| OQ-02 | Ticket list visibility rules | M-09 |
-| OQ-03 | Edit/assign/status permissions | M-08 |
-| OQ-04 | Unassigned tickets allowed | M-06 |
-| OQ-05 | Terminal state edit rules | M-08 |
-| OQ-06 | Comments on Closed/Cancelled tickets | M-08 |
-| OQ-07 | Title search semantics | M-14 |
-| OQ-08 | Combinable filters | M-14 |
-| OQ-09 | Pagination defaults and maximum | M-09 |
-| OQ-10 | CSV export columns | M-15 |
-| OQ-11 | Empty export behavior | M-15 |
-| OQ-12 | Field length limits | M-06 |
-| OQ-14 | Authentication mechanism | M-05 |
+| OQ    | Topic                                | Resolve Before |
+| ----- | ------------------------------------ | -------------- |
+| OQ-01 | Priority enumeration and default     | M-06           |
+| OQ-02 | Ticket list visibility rules         | M-09           |
+| OQ-03 | Edit/assign/status permissions       | M-08           |
+| OQ-04 | Unassigned tickets allowed           | M-06           |
+| OQ-05 | Terminal state edit rules            | M-08           |
+| OQ-06 | Comments on Closed/Cancelled tickets | M-08           |
+| OQ-07 | Title search semantics               | M-14           |
+| OQ-08 | Combinable filters                   | M-14           |
+| OQ-09 | Pagination defaults and maximum      | M-09           |
+| OQ-10 | CSV export columns                   | M-15           |
+| OQ-11 | Empty export behavior                | M-15           |
+| OQ-12 | Field length limits                  | M-06           |
+| OQ-14 | Authentication mechanism             | M-05           |
 
 ---
 
@@ -69,23 +69,23 @@ M-01 ──► M-02 ──► M-03 ──► M-04 ──► M-05
          M-17 ──► M-18 ──► M-19
 ```
 
-| Phase | Milestones | Theme |
-|-------|------------|-------|
-| 1. Development Environment Setup | M-01 | Tooling, repo, env templates |
-| 2. Backend Project Initialization | M-02 | Django project scaffold |
-| 3. Frontend Project Initialization | M-03 | React/Vite scaffold |
-| 4. Database Configuration | M-04 | PostgreSQL, migrations foundation |
-| 5. Authentication & Seed Data | M-05 | Login, pre-populated users |
-| 6. Core Models | M-06 | Ticket, Comment domain models |
-| 7. Business Logic | M-07, M-08 | Selectors, services, workflow |
-| 8. REST APIs | M-09, M-10 | Ticket and comment endpoints |
-| 9. Frontend Development | M-11, M-12, M-13 | UI for auth, tickets, comments |
-| 10. Search & Filtering | M-14 | Search, filters, pagination |
-| 11. CSV Export | M-15 | Creator-scoped export |
-| 12. Logging & Error Handling | M-16 | Structured logs, error envelope |
-| 13. Testing | M-17 | Test suite completion, CI |
-| 14. Dockerization | M-18 | Full Docker Compose stack |
-| 15. Documentation & Final Review | M-19 | Docs, acceptance sign-off |
+| Phase                              | Milestones       | Theme                             |
+| ---------------------------------- | ---------------- | --------------------------------- |
+| 1. Development Environment Setup   | M-01             | Tooling, repo, env templates      |
+| 2. Backend Project Initialization  | M-02             | Django project scaffold           |
+| 3. Frontend Project Initialization | M-03             | React/Vite scaffold               |
+| 4. Database Configuration          | M-04             | PostgreSQL, migrations foundation |
+| 5. Authentication & Seed Data      | M-05             | Login, pre-populated users        |
+| 6. Core Models                     | M-06             | Ticket, Comment domain models     |
+| 7. Business Logic                  | M-07, M-08       | Selectors, services, workflow     |
+| 8. REST APIs                       | M-09, M-10       | Ticket and comment endpoints      |
+| 9. Frontend Development            | M-11, M-12, M-13 | UI for auth, tickets, comments    |
+| 10. Search & Filtering             | M-14             | Search, filters, pagination       |
+| 11. CSV Export                     | M-15             | Creator-scoped export             |
+| 12. Logging & Error Handling       | M-16             | Structured logs, error envelope   |
+| 13. Testing                        | M-17             | Test suite completion, CI         |
+| 14. Dockerization                  | M-18             | Full Docker Compose stack         |
+| 15. Documentation & Final Review   | M-19             | Docs, acceptance sign-off         |
 
 ---
 
@@ -93,27 +93,27 @@ M-01 ──► M-02 ──► M-03 ──► M-04 ──► M-05
 
 ### Milestone M-01: Repository and Development Environment Foundation
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Establish the monorepo structure, developer tooling, environment templates, and local workflow conventions so all subsequent milestones have a consistent foundation. |
-| **Features Covered** | NFR-08 (easy local deploy — foundation), NFR-22 (environment variables — templates) |
-| **Deliverables** | Monorepo directory layout; `.env.example`; `.gitignore`; dependency manifest placeholders; Makefile or documented scripts; editor/linter config; branch naming conventions documented |
-| **Dependencies** | Approved requirements; `.cursor/rules/` in place |
-| **Risks** | Inconsistent folder structure across backend/frontend causes integration friction later |
+| Attribute                  | Detail                                                                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Establish the monorepo structure, developer tooling, environment templates, and local workflow conventions so all subsequent milestones have a consistent foundation.                    |
+| **Features Covered** | NFR-08 (easy local deploy — foundation), NFR-22 (environment variables — templates)                                                                                                    |
+| **Deliverables**     | Monorepo directory layout;`.env.example`; `.gitignore`; dependency manifest placeholders; Makefile or documented scripts; editor/linter config; branch naming conventions documented |
+| **Dependencies**     | Approved requirements;`.cursor/rules/` in place                                                                                                                                        |
+| **Risks**            | Inconsistent folder structure across backend/frontend causes integration friction later                                                                                                  |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `README.md` | Modify — add setup section placeholders |
-| `.env.example` | Create |
-| `.gitignore` | Create |
-| `backend/` | Create — directory scaffold |
-| `frontend/` | Create — directory scaffold |
-| `docker/` | Create — directory scaffold |
-| `Makefile` or `scripts/` | Create — dev helper commands |
-| `pyproject.toml` or `backend/requirements/` | Create — placeholder |
-| `frontend/package.json` | Create — placeholder |
+| Path                                            | Action                                   |
+| ----------------------------------------------- | ---------------------------------------- |
+| `README.md`                                   | Modify — add setup section placeholders |
+| `.env.example`                                | Create                                   |
+| `.gitignore`                                  | Create                                   |
+| `backend/`                                    | Create — directory scaffold             |
+| `frontend/`                                   | Create — directory scaffold             |
+| `docker/`                                     | Create — directory scaffold             |
+| `Makefile` or `scripts/`                    | Create — dev helper commands            |
+| `pyproject.toml` or `backend/requirements/` | Create — placeholder                    |
+| `frontend/package.json`                       | Create — placeholder                    |
 
 #### Expected Outcome
 
@@ -154,29 +154,29 @@ chore: initialize repository structure and development environment
 
 ### Milestone M-02: Django Project Scaffolding
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Initialize the Django 5 project with DRF, split settings, and layered app structure ready for domain development. |
-| **Features Covered** | NFR-01, NFR-09, NFR-10, NFR-16 |
-| **Deliverables** | Django project under `backend/config/`; `INSTALLED_APPS` structure; DRF installed; settings split (`base`, `development`, `test`, `production`); health check placeholder; `manage.py` runnable |
-| **Dependencies** | M-01 |
-| **Risks** | Settings not split early leads to environment-specific bugs later |
+| Attribute                  | Detail                                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Objective**        | Initialize the Django 5 project with DRF, split settings, and layered app structure ready for domain development.                                                                                            |
+| **Features Covered** | NFR-01, NFR-09, NFR-10, NFR-16                                                                                                                                                                               |
+| **Deliverables**     | Django project under`backend/config/`; `INSTALLED_APPS` structure; DRF installed; settings split (`base`, `development`, `test`, `production`); health check placeholder; `manage.py` runnable |
+| **Dependencies**     | M-01                                                                                                                                                                                                         |
+| **Risks**            | Settings not split early leads to environment-specific bugs later                                                                                                                                            |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/manage.py` | Create |
-| `backend/config/settings/base.py` | Create |
-| `backend/config/settings/development.py` | Create |
-| `backend/config/settings/test.py` | Create |
-| `backend/config/settings/production.py` | Create |
-| `backend/config/urls.py` | Create |
-| `backend/config/wsgi.py` | Create |
-| `backend/config/asgi.py` | Create |
-| `backend/requirements/base.txt` | Create |
-| `backend/requirements/dev.txt` | Create |
-| `backend/apps/` | Create — apps container |
+| Path                                       | Action                   |
+| ------------------------------------------ | ------------------------ |
+| `backend/manage.py`                      | Create                   |
+| `backend/config/settings/base.py`        | Create                   |
+| `backend/config/settings/development.py` | Create                   |
+| `backend/config/settings/test.py`        | Create                   |
+| `backend/config/settings/production.py`  | Create                   |
+| `backend/config/urls.py`                 | Create                   |
+| `backend/config/wsgi.py`                 | Create                   |
+| `backend/config/asgi.py`                 | Create                   |
+| `backend/requirements/base.txt`          | Create                   |
+| `backend/requirements/dev.txt`           | Create                   |
+| `backend/apps/`                          | Create — apps container |
 
 #### Expected Outcome
 
@@ -216,28 +216,28 @@ chore(backend): scaffold Django project with DRF and split settings
 
 ### Milestone M-03: React and Vite Scaffolding
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Initialize the React 19 frontend with Vite, routing shell, API client placeholder, and feature-based folder structure. |
-| **Features Covered** | NFR-02, NFR-14 |
-| **Deliverables** | Vite + React project; `src/` folder structure per `.cursor/rules/frontend.mdc`; router shell; API client module placeholder; ESLint configured; dev server runs |
-| **Dependencies** | M-01 |
-| **Risks** | Missing path aliases or env variable convention causes rework during API integration |
+| Attribute                  | Detail                                                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Objective**        | Initialize the React 19 frontend with Vite, routing shell, API client placeholder, and feature-based folder structure.                                             |
+| **Features Covered** | NFR-02, NFR-14                                                                                                                                                     |
+| **Deliverables**     | Vite + React project;`src/` folder structure per `.cursor/rules/frontend.mdc`; router shell; API client module placeholder; ESLint configured; dev server runs |
+| **Dependencies**     | M-01                                                                                                                                                               |
+| **Risks**            | Missing path aliases or env variable convention causes rework during API integration                                                                               |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `frontend/package.json` | Create |
-| `frontend/vite.config.ts` | Create |
-| `frontend/tsconfig.json` | Create |
-| `frontend/index.html` | Create |
-| `frontend/src/main.tsx` | Create |
-| `frontend/src/routes/` | Create |
-| `frontend/src/api/client.ts` | Create — placeholder |
-| `frontend/src/components/ui/` | Create — directory |
-| `frontend/src/features/` | Create — directory |
-| `frontend/src/layouts/` | Create — directory |
+| Path                            | Action                |
+| ------------------------------- | --------------------- |
+| `frontend/package.json`       | Create                |
+| `frontend/vite.config.ts`     | Create                |
+| `frontend/tsconfig.json`      | Create                |
+| `frontend/index.html`         | Create                |
+| `frontend/src/main.tsx`       | Create                |
+| `frontend/src/routes/`        | Create                |
+| `frontend/src/api/client.ts`  | Create — placeholder |
+| `frontend/src/components/ui/` | Create — directory   |
+| `frontend/src/features/`      | Create — directory   |
+| `frontend/src/layouts/`       | Create — directory   |
 
 #### Expected Outcome
 
@@ -277,22 +277,22 @@ chore(frontend): scaffold React 19 application with Vite
 
 ### Milestone M-04: PostgreSQL Integration and Migration Foundation
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Connect Django to PostgreSQL, enable migrations workflow, and verify database connectivity and persistence. |
-| **Features Covered** | NFR-03, NFR-05, NFR-06 |
-| **Deliverables** | PostgreSQL database configuration via environment variables; initial migration workflow verified; database connection health check |
-| **Dependencies** | M-02; running PostgreSQL instance (local or container) |
-| **Risks** | Database not available in CI early causes migration issues later |
+| Attribute                  | Detail                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Connect Django to PostgreSQL, enable migrations workflow, and verify database connectivity and persistence.                        |
+| **Features Covered** | NFR-03, NFR-05, NFR-06                                                                                                             |
+| **Deliverables**     | PostgreSQL database configuration via environment variables; initial migration workflow verified; database connection health check |
+| **Dependencies**     | M-02; running PostgreSQL instance (local or container)                                                                             |
+| **Risks**            | Database not available in CI early causes migration issues later                                                                   |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/config/settings/base.py` | Modify — database config |
-| `.env.example` | Modify — database variables |
-| `docker-compose.yml` | Modify — add database service (optional early container) |
-| `backend/config/health/` or health endpoint module | Create — DB connectivity check placeholder |
+| Path                                                 | Action                                                    |
+| ---------------------------------------------------- | --------------------------------------------------------- |
+| `backend/config/settings/base.py`                  | Modify — database config                                 |
+| `.env.example`                                     | Modify — database variables                              |
+| `docker-compose.yml`                               | Modify — add database service (optional early container) |
+| `backend/config/health/` or health endpoint module | Create — DB connectivity check placeholder               |
 
 #### Expected Outcome
 
@@ -332,25 +332,25 @@ chore(backend): configure PostgreSQL and migration foundation
 
 ### Milestone M-05: Authentication and Development Seed Data
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Implement authentication against pre-populated user records and provide seed data for local development and testing. No user management features. |
-| **Features Covered** | BR-01, BR-10, NFR-07; supports all FR (authentication prerequisite) |
-| **Deliverables** | Authentication mechanism (per OQ-14 decision); login endpoint; token/session handling; seed command with representative users; seed tickets placeholder (optional at this stage); authentication tests |
-| **Dependencies** | M-04; **OQ-14 resolved** |
-| **Risks** | Building user management by accident (scope creep); weak auth defaults |
+| Attribute                  | Detail                                                                                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Objective**        | Implement authentication against pre-populated user records and provide seed data for local development and testing. No user management features.                                                      |
+| **Features Covered** | BR-01, BR-10, NFR-07; supports all FR (authentication prerequisite)                                                                                                                                    |
+| **Deliverables**     | Authentication mechanism (per OQ-14 decision); login endpoint; token/session handling; seed command with representative users; seed tickets placeholder (optional at this stage); authentication tests |
+| **Dependencies**     | M-04;**OQ-14 resolved**                                                                                                                                                                          |
+| **Risks**            | Building user management by accident (scope creep); weak auth defaults                                                                                                                                 |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/users/` or `backend/apps/accounts/` | Create — user model reference, auth |
-| `backend/apps/users/management/commands/seed_data.py` | Create |
-| `backend/config/settings/base.py` | Modify — auth config |
-| `backend/apps/users/api/` | Create — login views |
-| `backend/apps/users/tests/` | Create |
-| `frontend/src/features/auth/` | Create — placeholder for M-11 |
-| `.env.example` | Modify — auth-related variables |
+| Path                                                    | Action                               |
+| ------------------------------------------------------- | ------------------------------------ |
+| `backend/apps/users/` or `backend/apps/accounts/`   | Create — user model reference, auth |
+| `backend/apps/users/management/commands/seed_data.py` | Create                               |
+| `backend/config/settings/base.py`                     | Modify — auth config                |
+| `backend/apps/users/api/`                             | Create — login views                |
+| `backend/apps/users/tests/`                           | Create                               |
+| `frontend/src/features/auth/`                         | Create — placeholder for M-11       |
+| `.env.example`                                        | Modify — auth-related variables     |
 
 #### Expected Outcome
 
@@ -393,23 +393,23 @@ feat(auth): add authentication and development seed data
 
 ### Milestone M-06: Domain Models and Initial Migrations
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Define core domain models for tickets and comments with required fields, constraints, and initial migrations. |
-| **Features Covered** | FR-02, FR-11, FR-12, FR-13; BR-02, BR-03, BR-04, BR-11 |
-| **Deliverables** | Ticket model with all required fields; Comment model; model constraints; custom managers if needed (e.g., soft filters); initial migrations; model unit tests; `data-model.md` updated |
-| **Dependencies** | M-05; **OQ-01, OQ-04, OQ-12 resolved** |
-| **Risks** | Priority enum or field constraints wrong due to unresolved OQ-01; migration irreversibility |
+| Attribute                  | Detail                                                                                                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Define core domain models for tickets and comments with required fields, constraints, and initial migrations.                                                                           |
+| **Features Covered** | FR-02, FR-11, FR-12, FR-13; BR-02, BR-03, BR-04, BR-11                                                                                                                                  |
+| **Deliverables**     | Ticket model with all required fields; Comment model; model constraints; custom managers if needed (e.g., soft filters); initial migrations; model unit tests;`data-model.md` updated |
+| **Dependencies**     | M-05;**OQ-01, OQ-04, OQ-12 resolved**                                                                                                                                             |
+| **Risks**            | Priority enum or field constraints wrong due to unresolved OQ-01; migration irreversibility                                                                                             |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/tickets/models/` | Create |
-| `backend/apps/tickets/migrations/` | Create |
-| `backend/apps/tickets/tests/test_models.py` | Create |
-| `backend/apps/tickets/admin.py` | Create — basic registration |
-| `data-model.md` | Modify — document entities |
+| Path                                          | Action                       |
+| --------------------------------------------- | ---------------------------- |
+| `backend/apps/tickets/models/`              | Create                       |
+| `backend/apps/tickets/migrations/`          | Create                       |
+| `backend/apps/tickets/tests/test_models.py` | Create                       |
+| `backend/apps/tickets/admin.py`             | Create — basic registration |
+| `data-model.md`                             | Modify — document entities  |
 
 #### Expected Outcome
 
@@ -452,19 +452,19 @@ feat(tickets): add ticket and comment domain models
 
 ### Milestone M-07: Selectors and Read Logic
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Implement read-only selectors for tickets and comments with optimized queries. |
-| **Features Covered** | FR-03, FR-04, FR-14 (read side); supports FR-08, FR-20–FR-25 |
-| **Deliverables** | Ticket selectors (list, detail, by filters); comment selectors; query optimization (`select_related`/`prefetch_related`); selector unit tests |
-| **Dependencies** | M-06 |
-| **Risks** | N+1 queries if selectors not optimized early |
+| Attribute                  | Detail                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Implement read-only selectors for tickets and comments with optimized queries.                                                                    |
+| **Features Covered** | FR-03, FR-04, FR-14 (read side); supports FR-08, FR-20–FR-25                                                                                     |
+| **Deliverables**     | Ticket selectors (list, detail, by filters); comment selectors; query optimization (`select_related`/`prefetch_related`); selector unit tests |
+| **Dependencies**     | M-06                                                                                                                                              |
+| **Risks**            | N+1 queries if selectors not optimized early                                                                                                      |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/tickets/selectors/` | Create |
+| Path                                             | Action |
+| ------------------------------------------------ | ------ |
+| `backend/apps/tickets/selectors/`              | Create |
 | `backend/apps/tickets/tests/test_selectors.py` | Create |
 
 #### Expected Outcome
@@ -503,22 +503,22 @@ feat(tickets): add selectors for ticket and comment read operations
 
 ### Milestone M-08: Services, Workflow, and Write Logic
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Implement service layer for ticket creation, updates, assignment, priority changes, status transitions, and comment creation. Enforce workflow rules in services. |
-| **Features Covered** | FR-01, FR-05, FR-06, FR-07, FR-10, FR-15–FR-18; BR-04, BR-05, BR-06 |
-| **Deliverables** | Ticket services (create, update, assign, transition status); comment service (create); workflow transition validation; domain exceptions; service unit tests covering all allowed and disallowed transitions |
-| **Dependencies** | M-07; **OQ-03, OQ-05, OQ-06 resolved** |
-| **Risks** | Workflow logic in views/serializers instead of services; terminal state behavior ambiguous |
+| Attribute                  | Detail                                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Objective**        | Implement service layer for ticket creation, updates, assignment, priority changes, status transitions, and comment creation. Enforce workflow rules in services.                                            |
+| **Features Covered** | FR-01, FR-05, FR-06, FR-07, FR-10, FR-15–FR-18; BR-04, BR-05, BR-06                                                                                                                                         |
+| **Deliverables**     | Ticket services (create, update, assign, transition status); comment service (create); workflow transition validation; domain exceptions; service unit tests covering all allowed and disallowed transitions |
+| **Dependencies**     | M-07;**OQ-03, OQ-05, OQ-06 resolved**                                                                                                                                                                  |
+| **Risks**            | Workflow logic in views/serializers instead of services; terminal state behavior ambiguous                                                                                                                   |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/tickets/services/` | Create |
-| `backend/apps/tickets/exceptions.py` | Create |
-| `backend/apps/tickets/tests/test_services.py` | Create |
-| `design-notes.md` | Modify — document workflow decisions |
+| Path                                            | Action                                |
+| ----------------------------------------------- | ------------------------------------- |
+| `backend/apps/tickets/services/`              | Create                                |
+| `backend/apps/tickets/exceptions.py`          | Create                                |
+| `backend/apps/tickets/tests/test_services.py` | Create                                |
+| `design-notes.md`                             | Modify — document workflow decisions |
 
 #### Expected Outcome
 
@@ -562,26 +562,26 @@ feat(tickets): add service layer with workflow enforcement
 
 ### Milestone M-09: Ticket REST API
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Expose ticket CRUD, assignment, priority, status transition, and paginated list via RESTful endpoints delegating to services and selectors. |
-| **Features Covered** | FR-01–FR-07, FR-15–FR-18, FR-29, FR-30; BR-01–BR-06 |
-| **Deliverables** | Ticket serializers (input/output); ticket views/viewsets; pagination; permissions; URL routing; API tests; `api-contract.md` updated for ticket endpoints |
-| **Dependencies** | M-08; **OQ-02, OQ-09 resolved** |
-| **Risks** | Business logic leaking into serializers; inconsistent error responses |
+| Attribute                  | Detail                                                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Expose ticket CRUD, assignment, priority, status transition, and paginated list via RESTful endpoints delegating to services and selectors.                |
+| **Features Covered** | FR-01–FR-07, FR-15–FR-18, FR-29, FR-30; BR-01–BR-06                                                                                                     |
+| **Deliverables**     | Ticket serializers (input/output); ticket views/viewsets; pagination; permissions; URL routing; API tests;`api-contract.md` updated for ticket endpoints |
+| **Dependencies**     | M-08;**OQ-02, OQ-09 resolved**                                                                                                                       |
+| **Risks**            | Business logic leaking into serializers; inconsistent error responses                                                                                      |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/tickets/api/serializers/` | Create |
-| `backend/apps/tickets/api/views/` | Create |
-| `backend/apps/tickets/api/urls.py` | Create |
-| `backend/apps/tickets/api/permissions.py` | Create |
-| `backend/apps/tickets/api/pagination.py` | Create |
-| `backend/apps/tickets/tests/api/` | Create |
-| `backend/config/urls.py` | Modify — include ticket URLs |
-| `api-contract.md` | Modify — ticket endpoints |
+| Path                                        | Action                        |
+| ------------------------------------------- | ----------------------------- |
+| `backend/apps/tickets/api/serializers/`   | Create                        |
+| `backend/apps/tickets/api/views/`         | Create                        |
+| `backend/apps/tickets/api/urls.py`        | Create                        |
+| `backend/apps/tickets/api/permissions.py` | Create                        |
+| `backend/apps/tickets/api/pagination.py`  | Create                        |
+| `backend/apps/tickets/tests/api/`         | Create                        |
+| `backend/config/urls.py`                  | Modify — include ticket URLs |
+| `api-contract.md`                         | Modify — ticket endpoints    |
 
 #### Expected Outcome
 
@@ -623,22 +623,22 @@ feat(api): add ticket REST endpoints with pagination and workflow
 
 ### Milestone M-10: Comment REST API
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Expose comment creation and retrieval via RESTful endpoints on tickets. |
-| **Features Covered** | FR-10–FR-14; BR-07, BR-08 |
-| **Deliverables** | Comment serializers; nested or sub-resource views; API tests; `api-contract.md` updated |
-| **Dependencies** | M-09 |
-| **Risks** | Comments created without ticket reference; missing auth on comment endpoints |
+| Attribute                  | Detail                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| **Objective**        | Expose comment creation and retrieval via RESTful endpoints on tickets.                  |
+| **Features Covered** | FR-10–FR-14; BR-07, BR-08                                                               |
+| **Deliverables**     | Comment serializers; nested or sub-resource views; API tests;`api-contract.md` updated |
+| **Dependencies**     | M-09                                                                                     |
+| **Risks**            | Comments created without ticket reference; missing auth on comment endpoints             |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/tickets/api/serializers/` | Modify — comment serializers |
-| `backend/apps/tickets/api/views/` | Modify — comment views |
-| `backend/apps/tickets/tests/api/test_comments.py` | Create |
-| `api-contract.md` | Modify — comment endpoints |
+| Path                                                | Action                        |
+| --------------------------------------------------- | ----------------------------- |
+| `backend/apps/tickets/api/serializers/`           | Modify — comment serializers |
+| `backend/apps/tickets/api/views/`                 | Modify — comment views       |
+| `backend/apps/tickets/tests/api/test_comments.py` | Create                        |
+| `api-contract.md`                                 | Modify — comment endpoints   |
 
 #### Expected Outcome
 
@@ -678,23 +678,23 @@ feat(api): add comment endpoints for ticket collaboration
 
 ### Milestone M-11: Authentication UI and Application Shell
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Build login flow, auth state management, protected routes, and application layout shell. |
-| **Features Covered** | BR-01; prerequisite for all frontend FR |
-| **Deliverables** | Login page; auth context/hook; API client auth interceptor; protected route guard; app layout (navigation shell); logout handling |
-| **Dependencies** | M-05, M-03 |
-| **Risks** | Token storage security; auth state desync on refresh |
+| Attribute                  | Detail                                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Build login flow, auth state management, protected routes, and application layout shell.                                          |
+| **Features Covered** | BR-01; prerequisite for all frontend FR                                                                                           |
+| **Deliverables**     | Login page; auth context/hook; API client auth interceptor; protected route guard; app layout (navigation shell); logout handling |
+| **Dependencies**     | M-05, M-03                                                                                                                        |
+| **Risks**            | Token storage security; auth state desync on refresh                                                                              |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `frontend/src/features/auth/` | Create — components, hooks |
-| `frontend/src/api/client.ts` | Modify — auth interceptor |
-| `frontend/src/routes/` | Modify — guards, auth routes |
-| `frontend/src/layouts/AppLayout.tsx` | Create |
-| `frontend/src/pages/LoginPage.tsx` | Create |
+| Path                                   | Action                        |
+| -------------------------------------- | ----------------------------- |
+| `frontend/src/features/auth/`        | Create — components, hooks   |
+| `frontend/src/api/client.ts`         | Modify — auth interceptor    |
+| `frontend/src/routes/`               | Modify — guards, auth routes |
+| `frontend/src/layouts/AppLayout.tsx` | Create                        |
+| `frontend/src/pages/LoginPage.tsx`   | Create                        |
 
 #### Expected Outcome
 
@@ -734,23 +734,23 @@ feat(frontend): add authentication UI and application shell
 
 ### Milestone M-12: Ticket Management UI
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Build ticket list, detail, create, and edit views with assignment and priority controls. |
-| **Features Covered** | FR-01–FR-07, FR-29; UI portion of FR-15 |
-| **Deliverables** | Ticket list page (paginated); ticket detail page; create ticket form; edit ticket form; assignment selector; priority selector; loading and error states; presentation components |
-| **Dependencies** | M-09, M-11 |
-| **Risks** | Data fetching in presentation components; missing pagination UX |
+| Attribute                  | Detail                                                                                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Build ticket list, detail, create, and edit views with assignment and priority controls.                                                                                          |
+| **Features Covered** | FR-01–FR-07, FR-29; UI portion of FR-15                                                                                                                                          |
+| **Deliverables**     | Ticket list page (paginated); ticket detail page; create ticket form; edit ticket form; assignment selector; priority selector; loading and error states; presentation components |
+| **Dependencies**     | M-09, M-11                                                                                                                                                                        |
+| **Risks**            | Data fetching in presentation components; missing pagination UX                                                                                                                   |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `frontend/src/features/tickets/` | Create — components, hooks, api, types |
-| `frontend/src/pages/TicketListPage.tsx` | Create |
-| `frontend/src/pages/TicketDetailPage.tsx` | Create |
-| `frontend/src/pages/CreateTicketPage.tsx` | Create |
-| `frontend/src/components/ui/` | Modify — shared form components |
+| Path                                        | Action                                  |
+| ------------------------------------------- | --------------------------------------- |
+| `frontend/src/features/tickets/`          | Create — components, hooks, api, types |
+| `frontend/src/pages/TicketListPage.tsx`   | Create                                  |
+| `frontend/src/pages/TicketDetailPage.tsx` | Create                                  |
+| `frontend/src/pages/CreateTicketPage.tsx` | Create                                  |
+| `frontend/src/components/ui/`             | Modify — shared form components        |
 
 #### Expected Outcome
 
@@ -790,23 +790,23 @@ feat(frontend): add ticket list, detail, and create/edit views
 
 ### Milestone M-13: Workflow and Comments UI
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Build status transition controls with validation messaging and comment collaboration UI on ticket detail. |
-| **Features Covered** | FR-10–FR-14, FR-15–FR-19 |
-| **Deliverables** | Status transition UI (only valid options or clear error on invalid); comment list component; add comment form; workflow error messages; chronological comment display |
-| **Dependencies** | M-10, M-12 |
-| **Risks** | Invalid transitions not surfaced clearly (FR-19); UI allows disallowed transitions without feedback |
+| Attribute                  | Detail                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Build status transition controls with validation messaging and comment collaboration UI on ticket detail.                                                             |
+| **Features Covered** | FR-10–FR-14, FR-15–FR-19                                                                                                                                            |
+| **Deliverables**     | Status transition UI (only valid options or clear error on invalid); comment list component; add comment form; workflow error messages; chronological comment display |
+| **Dependencies**     | M-10, M-12                                                                                                                                                            |
+| **Risks**            | Invalid transitions not surfaced clearly (FR-19); UI allows disallowed transitions without feedback                                                                   |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `frontend/src/features/tickets/components/StatusTransition.tsx` | Create |
-| `frontend/src/features/tickets/components/CommentList.tsx` | Create |
-| `frontend/src/features/tickets/components/AddCommentForm.tsx` | Create |
-| `frontend/src/features/tickets/hooks/` | Modify |
-| `ui-flow.md` | Modify — document user flows |
+| Path                                                              | Action                        |
+| ----------------------------------------------------------------- | ----------------------------- |
+| `frontend/src/features/tickets/components/StatusTransition.tsx` | Create                        |
+| `frontend/src/features/tickets/components/CommentList.tsx`      | Create                        |
+| `frontend/src/features/tickets/components/AddCommentForm.tsx`   | Create                        |
+| `frontend/src/features/tickets/hooks/`                          | Modify                        |
+| `ui-flow.md`                                                    | Modify — document user flows |
 
 #### Expected Outcome
 
@@ -848,24 +848,24 @@ feat(frontend): add workflow transitions and comment collaboration UI
 
 ### Milestone M-14: Search, Filter, and Combined Query UI
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Implement backend filter support and frontend search/filter UI with combinable criteria and paginated results. |
-| **Features Covered** | FR-08, FR-20–FR-25 |
-| **Deliverables** | Backend filter backend for title, status, priority, assigned user, created user; frontend search/filter bar; combined filter support; empty state UI; filter API tests |
-| **Dependencies** | M-09, M-12; **OQ-07, OQ-08 resolved** |
-| **Risks** | Search injection; poor UX on zero results; filter state lost on pagination |
+| Attribute                  | Detail                                                                                                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Implement backend filter support and frontend search/filter UI with combinable criteria and paginated results.                                                         |
+| **Features Covered** | FR-08, FR-20–FR-25                                                                                                                                                    |
+| **Deliverables**     | Backend filter backend for title, status, priority, assigned user, created user; frontend search/filter bar; combined filter support; empty state UI; filter API tests |
+| **Dependencies**     | M-09, M-12;**OQ-07, OQ-08 resolved**                                                                                                                             |
+| **Risks**            | Search injection; poor UX on zero results; filter state lost on pagination                                                                                             |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/tickets/api/filters.py` | Create |
-| `backend/apps/tickets/selectors/` | Modify — filter parameters |
-| `backend/apps/tickets/tests/api/test_filters.py` | Create |
-| `frontend/src/features/tickets/components/TicketFilters.tsx` | Create |
-| `frontend/src/features/tickets/hooks/useTicketFilters.ts` | Create |
-| `api-contract.md` | Modify — filter parameters |
+| Path                                                           | Action                      |
+| -------------------------------------------------------------- | --------------------------- |
+| `backend/apps/tickets/api/filters.py`                        | Create                      |
+| `backend/apps/tickets/selectors/`                            | Modify — filter parameters |
+| `backend/apps/tickets/tests/api/test_filters.py`             | Create                      |
+| `frontend/src/features/tickets/components/TicketFilters.tsx` | Create                      |
+| `frontend/src/features/tickets/hooks/useTicketFilters.ts`    | Create                      |
+| `api-contract.md`                                            | Modify — filter parameters |
 
 #### Expected Outcome
 
@@ -906,23 +906,23 @@ feat: add ticket search, filtering, and combined query support
 
 ### Milestone M-15: Creator-Scoped CSV Export
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Implement CSV export of tickets limited to those created by the authenticated user, enforced server-side. |
-| **Features Covered** | FR-09, FR-26–FR-28; BR-09, S-04 |
-| **Deliverables** | Export endpoint; export service; CSV response formatting; frontend export button; export scope tests |
-| **Dependencies** | M-09, M-12; **OQ-10, OQ-11 resolved** |
-| **Risks** | Export scope bypass via parameter manipulation; large export performance (P-04) |
+| Attribute                  | Detail                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Implement CSV export of tickets limited to those created by the authenticated user, enforced server-side. |
+| **Features Covered** | FR-09, FR-26–FR-28; BR-09, S-04                                                                          |
+| **Deliverables**     | Export endpoint; export service; CSV response formatting; frontend export button; export scope tests      |
+| **Dependencies**     | M-09, M-12;**OQ-10, OQ-11 resolved**                                                                |
+| **Risks**            | Export scope bypass via parameter manipulation; large export performance (P-04)                           |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/tickets/services/export.py` | Create |
-| `backend/apps/tickets/api/views/` | Modify — export view |
-| `backend/apps/tickets/tests/api/test_export.py` | Create |
-| `frontend/src/features/tickets/components/ExportButton.tsx` | Create |
-| `api-contract.md` | Modify — export endpoint |
+| Path                                                          | Action                    |
+| ------------------------------------------------------------- | ------------------------- |
+| `backend/apps/tickets/services/export.py`                   | Create                    |
+| `backend/apps/tickets/api/views/`                           | Modify — export view     |
+| `backend/apps/tickets/tests/api/test_export.py`             | Create                    |
+| `frontend/src/features/tickets/components/ExportButton.tsx` | Create                    |
+| `api-contract.md`                                           | Modify — export endpoint |
 
 #### Expected Outcome
 
@@ -962,24 +962,24 @@ feat: add creator-scoped CSV export for tickets
 
 ### Milestone M-16: Structured Logging and Centralized Error Handling
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Implement structured logging, request correlation IDs, and consistent API error responses with centralized exception handling. |
-| **Features Covered** | NFR-17, NFR-18, NFR-19, NFR-20, NFR-21; FR-18, FR-19 (error messaging infrastructure) |
-| **Deliverables** | Structured logging configuration; request ID middleware; global DRF exception handler; consistent error envelope; workflow error messages; forbidden log data guidelines applied |
-| **Dependencies** | M-09, M-10 (API layer exists to wrap) |
-| **Risks** | Logging sensitive data; inconsistent error formats across endpoints |
+| Attribute                  | Detail                                                                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Implement structured logging, request correlation IDs, and consistent API error responses with centralized exception handling.                                                   |
+| **Features Covered** | NFR-17, NFR-18, NFR-19, NFR-20, NFR-21; FR-18, FR-19 (error messaging infrastructure)                                                                                            |
+| **Deliverables**     | Structured logging configuration; request ID middleware; global DRF exception handler; consistent error envelope; workflow error messages; forbidden log data guidelines applied |
+| **Dependencies**     | M-09, M-10 (API layer exists to wrap)                                                                                                                                            |
+| **Risks**            | Logging sensitive data; inconsistent error formats across endpoints                                                                                                              |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/config/settings/base.py` | Modify — logging config |
-| `backend/config/middleware/request_id.py` | Create |
-| `backend/apps/core/api/exception_handler.py` | Create |
-| `backend/apps/core/exceptions.py` | Create |
-| `backend/apps/tickets/exceptions.py` | Modify — map to HTTP |
-| `frontend/src/api/client.ts` | Modify — error normalization |
+| Path                                           | Action                        |
+| ---------------------------------------------- | ----------------------------- |
+| `backend/config/settings/base.py`            | Modify — logging config      |
+| `backend/config/middleware/request_id.py`    | Create                        |
+| `backend/apps/core/api/exception_handler.py` | Create                        |
+| `backend/apps/core/exceptions.py`            | Create                        |
+| `backend/apps/tickets/exceptions.py`         | Modify — map to HTTP         |
+| `frontend/src/api/client.ts`                 | Modify — error normalization |
 
 #### Expected Outcome
 
@@ -1022,24 +1022,24 @@ feat: add structured logging and centralized error handling
 
 ### Milestone M-17: Test Suite Completion and CI Pipeline
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Complete automated test coverage across backend and frontend, establish CI pipeline, and record test results. |
-| **Features Covered** | NFR-23; all FR verification; `acceptance-criteria.md` QA scenarios |
-| **Deliverables** | Backend test suite (unit, integration, API); frontend test suite (component, hook, interaction); CI configuration; coverage report; `artifacts/test-results.md` populated; `test-strategy.md` updated |
-| **Dependencies** | M-06 through M-16 (features to test) |
-| **Risks** | Insufficient workflow test coverage; flaky integration tests |
+| Attribute                  | Detail                                                                                                                                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Complete automated test coverage across backend and frontend, establish CI pipeline, and record test results.                                                                                            |
+| **Features Covered** | NFR-23; all FR verification;`acceptance-criteria.md` QA scenarios                                                                                                                                      |
+| **Deliverables**     | Backend test suite (unit, integration, API); frontend test suite (component, hook, interaction); CI configuration; coverage report;`artifacts/test-results.md` populated; `test-strategy.md` updated |
+| **Dependencies**     | M-06 through M-16 (features to test)                                                                                                                                                                     |
+| **Risks**            | Insufficient workflow test coverage; flaky integration tests                                                                                                                                             |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `backend/apps/tickets/tests/` | Modify — expand coverage |
-| `backend/apps/users/tests/` | Modify |
-| `frontend/src/**/*.test.tsx` | Create — expand |
-| `.github/workflows/ci.yml` or equivalent | Create |
-| `test-strategy.md` | Modify |
-| `artifacts/test-results.md` | Modify — record results |
+| Path                                       | Action                    |
+| ------------------------------------------ | ------------------------- |
+| `backend/apps/tickets/tests/`            | Modify — expand coverage |
+| `backend/apps/users/tests/`              | Modify                    |
+| `frontend/src/**/*.test.tsx`             | Create — expand          |
+| `.github/workflows/ci.yml` or equivalent | Create                    |
+| `test-strategy.md`                       | Modify                    |
+| `artifacts/test-results.md`              | Modify — record results  |
 
 #### Expected Outcome
 
@@ -1084,25 +1084,25 @@ test: complete test suite and add CI pipeline
 
 ### Milestone M-18: Docker Compose Full Stack
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Containerize backend, frontend, and database into a production-quality Docker Compose stack for local deployment. |
-| **Features Covered** | NFR-04, NFR-05, NFR-08 |
-| **Deliverables** | Multi-stage Dockerfiles; `docker-compose.yml`; entrypoint scripts; health checks; volume persistence; `.dockerignore`; documented Docker commands in README |
-| **Dependencies** | M-02, M-03, M-04, M-17 |
-| **Risks** | Environment variable misconfiguration in containers; data loss without named volumes |
+| Attribute                  | Detail                                                                                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Objective**        | Containerize backend, frontend, and database into a production-quality Docker Compose stack for local deployment.                                              |
+| **Features Covered** | NFR-04, NFR-05, NFR-08                                                                                                                                         |
+| **Deliverables**     | Multi-stage Dockerfiles;`docker-compose.yml`; entrypoint scripts; health checks; volume persistence; `.dockerignore`; documented Docker commands in README |
+| **Dependencies**     | M-02, M-03, M-04, M-17                                                                                                                                         |
+| **Risks**            | Environment variable misconfiguration in containers; data loss without named volumes                                                                           |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `docker/backend/Dockerfile` | Create |
-| `docker/frontend/Dockerfile` | Create |
-| `docker/backend/entrypoint.sh` | Create |
-| `docker-compose.yml` | Modify — full stack |
-| `docker-compose.prod.yml` | Create — optional overrides |
-| `.dockerignore` | Create |
-| `README.md` | Modify — Docker instructions |
+| Path                             | Action                        |
+| -------------------------------- | ----------------------------- |
+| `docker/backend/Dockerfile`    | Create                        |
+| `docker/frontend/Dockerfile`   | Create                        |
+| `docker/backend/entrypoint.sh` | Create                        |
+| `docker-compose.yml`           | Modify — full stack          |
+| `docker-compose.prod.yml`      | Create — optional overrides  |
+| `.dockerignore`                | Create                        |
+| `README.md`                    | Modify — Docker instructions |
 
 #### Expected Outcome
 
@@ -1145,26 +1145,26 @@ build: add Docker Compose full stack with health checks
 
 ### Milestone M-19: Documentation Completion and Acceptance Sign-Off
 
-| Attribute | Detail |
-|-----------|--------|
-| **Objective** | Finalize all project documentation, execute the acceptance checklist, and obtain stakeholder sign-off. |
-| **Features Covered** | NFR-24; all objectives O1–O7 |
-| **Deliverables** | Complete `README.md`; finalized `api-contract.md`, `data-model.md`, `ui-flow.md`, `design-notes.md`; `artifacts/reflection.md`; acceptance checklist completed; sign-off record |
-| **Dependencies** | M-01 through M-18 |
-| **Risks** | Documentation drift from implemented behavior; unresolved **[PENDING]** items block sign-off |
+| Attribute                  | Detail                                                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Objective**        | Finalize all project documentation, execute the acceptance checklist, and obtain stakeholder sign-off.                                                                                     |
+| **Features Covered** | NFR-24; all objectives O1–O7                                                                                                                                                              |
+| **Deliverables**     | Complete`README.md`; finalized `api-contract.md`, `data-model.md`, `ui-flow.md`, `design-notes.md`; `artifacts/reflection.md`; acceptance checklist completed; sign-off record |
+| **Dependencies**     | M-01 through M-18                                                                                                                                                                          |
+| **Risks**            | Documentation drift from implemented behavior; unresolved**[PENDING]** items block sign-off                                                                                          |
 
 #### Files Likely Created or Modified
 
-| Path | Action |
-|------|--------|
-| `README.md` | Modify — complete all sections |
-| `api-contract.md` | Modify — finalize |
-| `data-model.md` | Modify — finalize |
-| `ui-flow.md` | Modify — finalize |
-| `design-notes.md` | Modify — finalize |
-| `acceptance-criteria.md` | Modify — resolve all [PENDING] items |
-| `artifacts/reflection.md` | Modify |
-| `artifacts/final-ai-usage-summary.md` | Modify — if applicable |
+| Path                                    | Action                                |
+| --------------------------------------- | ------------------------------------- |
+| `README.md`                           | Modify — complete all sections       |
+| `api-contract.md`                     | Modify — finalize                    |
+| `data-model.md`                       | Modify — finalize                    |
+| `ui-flow.md`                          | Modify — finalize                    |
+| `design-notes.md`                     | Modify — finalize                    |
+| `acceptance-criteria.md`              | Modify — resolve all [PENDING] items |
+| `artifacts/reflection.md`             | Modify                                |
+| `artifacts/final-ai-usage-summary.md` | Modify — if applicable               |
 
 #### Expected Outcome
 
@@ -1207,51 +1207,51 @@ docs: finalize project documentation and complete acceptance sign-off
 
 Apply throughout all milestones — not deferred to a single phase.
 
-| Concern | When | Responsibility |
-|---------|------|----------------|
-| **Incremental testing** | Every milestone | Write tests alongside feature code; do not batch all testing to M-17 |
-| **Documentation updates** | Every milestone | Update `api-contract.md`, `data-model.md`, `ui-flow.md` when behavior changes |
-| **Code review** | Every milestone | PR review per `.cursor/rules/code-review.mdc` before merge |
-| **Security** | M-05 onward | Server-side validation, auth on all endpoints, no secrets in code |
-| **Performance** | M-07, M-09, M-14 | Pagination, query optimization, no N+1 |
-| **Conventional Commits** | Every milestone | One logical change per commit/PR |
+| Concern                         | When             | Responsibility                                                                     |
+| ------------------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| **Incremental testing**   | Every milestone  | Write tests alongside feature code; do not batch all testing to M-17               |
+| **Documentation updates** | Every milestone  | Update`api-contract.md`, `data-model.md`, `ui-flow.md` when behavior changes |
+| **Code review**           | Every milestone  | PR review per`.cursor/rules/code-review.mdc` before merge                        |
+| **Security**              | M-05 onward      | Server-side validation, auth on all endpoints, no secrets in code                  |
+| **Performance**           | M-07, M-09, M-14 | Pagination, query optimization, no N+1                                             |
+| **Conventional Commits**  | Every milestone  | One logical change per commit/PR                                                   |
 
 ---
 
 ## Requirement Traceability Matrix
 
-| FR | Milestone(s) |
-|----|-------------|
+| FR    | Milestone(s)           |
+| ----- | ---------------------- |
 | FR-01 | M-06, M-08, M-09, M-12 |
-| FR-02 | M-06, M-08, M-09 |
-| FR-03 | M-07, M-09, M-12 |
-| FR-04 | M-07, M-09, M-12 |
-| FR-05 | M-08, M-09, M-12 |
-| FR-06 | M-08, M-09, M-12 |
-| FR-07 | M-08, M-09, M-12 |
-| FR-08 | M-14 |
-| FR-09 | M-15 |
-| FR-10 | M-08, M-10, M-13 |
-| FR-11 | M-06, M-10 |
-| FR-12 | M-06, M-10 |
-| FR-13 | M-06, M-08, M-10 |
-| FR-14 | M-07, M-10, M-13 |
+| FR-02 | M-06, M-08, M-09       |
+| FR-03 | M-07, M-09, M-12       |
+| FR-04 | M-07, M-09, M-12       |
+| FR-05 | M-08, M-09, M-12       |
+| FR-06 | M-08, M-09, M-12       |
+| FR-07 | M-08, M-09, M-12       |
+| FR-08 | M-14                   |
+| FR-09 | M-15                   |
+| FR-10 | M-08, M-10, M-13       |
+| FR-11 | M-06, M-10             |
+| FR-12 | M-06, M-10             |
+| FR-13 | M-06, M-08, M-10       |
+| FR-14 | M-07, M-10, M-13       |
 | FR-15 | M-06, M-08, M-09, M-13 |
-| FR-16 | M-08, M-09, M-13 |
-| FR-17 | M-08, M-09, M-13 |
-| FR-18 | M-08, M-09, M-16 |
-| FR-19 | M-13, M-16 |
-| FR-20 | M-14 |
-| FR-21 | M-14 |
-| FR-22 | M-14 |
-| FR-23 | M-14 |
-| FR-24 | M-14 |
-| FR-25 | M-14 |
-| FR-26 | M-15 |
-| FR-27 | M-15 |
-| FR-28 | M-15 |
-| FR-29 | M-09, M-12 |
-| FR-30 | M-09, M-12 |
+| FR-16 | M-08, M-09, M-13       |
+| FR-17 | M-08, M-09, M-13       |
+| FR-18 | M-08, M-09, M-16       |
+| FR-19 | M-13, M-16             |
+| FR-20 | M-14                   |
+| FR-21 | M-14                   |
+| FR-22 | M-14                   |
+| FR-23 | M-14                   |
+| FR-24 | M-14                   |
+| FR-25 | M-14                   |
+| FR-26 | M-15                   |
+| FR-27 | M-15                   |
+| FR-28 | M-15                   |
+| FR-29 | M-09, M-12             |
+| FR-30 | M-09, M-12             |
 
 ---
 
@@ -1259,42 +1259,42 @@ Apply throughout all milestones — not deferred to a single phase.
 
 Estimates assume a single developer working incrementally. Adjust for team size and parallel workstreams.
 
-| Milestone | Estimated Effort |
-|-----------|-----------------|
-| M-01 | 0.5 day |
-| M-02 | 0.5 day |
-| M-03 | 0.5 day |
-| M-04 | 0.5 day |
-| M-05 | 1–2 days |
-| M-06 | 1–2 days |
-| M-07 | 1 day |
-| M-08 | 2–3 days |
-| M-09 | 2–3 days |
-| M-10 | 1 day |
-| M-11 | 1–2 days |
-| M-12 | 2–3 days |
-| M-13 | 1–2 days |
-| M-14 | 1–2 days |
-| M-15 | 1 day |
-| M-16 | 1–2 days |
-| M-17 | 2–3 days |
-| M-18 | 1–2 days |
-| M-19 | 1 day |
+| Milestone       | Estimated Effort       |
+| --------------- | ---------------------- |
+| M-01            | 0.5 day                |
+| M-02            | 0.5 day                |
+| M-03            | 0.5 day                |
+| M-04            | 0.5 day                |
+| M-05            | 1–2 days              |
+| M-06            | 1–2 days              |
+| M-07            | 1 day                  |
+| M-08            | 2–3 days              |
+| M-09            | 2–3 days              |
+| M-10            | 1 day                  |
+| M-11            | 1–2 days              |
+| M-12            | 2–3 days              |
+| M-13            | 1–2 days              |
+| M-14            | 1–2 days              |
+| M-15            | 1 day                  |
+| M-16            | 1–2 days              |
+| M-17            | 2–3 days              |
+| M-18            | 1–2 days              |
+| M-19            | 1 day                  |
 | **Total** | **~20–30 days** |
 
 ---
 
 ## Risk Register (Project-Level)
 
-| ID | Risk | Mitigation |
-|----|------|------------|
-| RP-01 | Unresolved open questions cause rework | Enforce resolution schedule above; block milestones until resolved |
-| RP-02 | Scope creep (user management, notifications) | Reference out-of-scope list in every PR review |
-| RP-03 | Workflow logic in wrong layer | Enforce service layer in M-08; code review gate |
-| RP-04 | CSV export scope bypass | Dedicated security tests in M-15 |
-| RP-05 | Insufficient test coverage | Incremental testing; M-17 coverage gate |
-| RP-06 | Docker issues discovered late | Early DB container in M-04; full stack in M-18 |
-| RP-07 | Documentation drift | Update docs in same milestone as feature |
+| ID    | Risk                                         | Mitigation                                                         |
+| ----- | -------------------------------------------- | ------------------------------------------------------------------ |
+| RP-01 | Unresolved open questions cause rework       | Enforce resolution schedule above; block milestones until resolved |
+| RP-02 | Scope creep (user management, notifications) | Reference out-of-scope list in every PR review                     |
+| RP-03 | Workflow logic in wrong layer                | Enforce service layer in M-08; code review gate                    |
+| RP-04 | CSV export scope bypass                      | Dedicated security tests in M-15                                   |
+| RP-05 | Insufficient test coverage                   | Incremental testing; M-17 coverage gate                            |
+| RP-06 | Docker issues discovered late                | Early DB container in M-04; full stack in M-18                     |
+| RP-07 | Documentation drift                          | Update docs in same milestone as feature                           |
 
 ---
 
@@ -1315,9 +1315,9 @@ The project is complete when:
 
 ## Revision History
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | 2026-07-20 | Development Team | Initial implementation plan derived from approved requirements |
+| Version | Date       | Author           | Changes                                                        |
+| ------- | ---------- | ---------------- | -------------------------------------------------------------- |
+| 1.0     | 2026-07-20 | Development Team | Initial implementation plan derived from approved requirements |
 
 ---
 
