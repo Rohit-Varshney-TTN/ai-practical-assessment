@@ -24,4 +24,5 @@ urlpatterns = [
         name="redoc",
     ),
     path("api-auth/", include("rest_framework.urls")),
+    path("api/v1/", include("apps.tickets.api.urls")),
 ]

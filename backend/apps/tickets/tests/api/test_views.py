@@ -1,1 +1,188 @@
-"""API view tests for the tickets app."""
+from __future__ import annotations
+
+import uuid
+
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from apps.comments.models import Comment
+from apps.core.enums import TicketPriority, TicketStatus
+from apps.core.exceptions import ErrorCode
+from apps.tickets.models import Ticket
+from apps.tickets.services import create_ticket
+from apps.users.models import User
+
+
+class TicketAPITests(APITestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        cls.alice = User.objects.create_user(
+            email="alice@company.com",
+            password="ChangeMe123!",
+            first_name="Alice",
+            last_name="Johnson",
+        )
+        cls.bob = User.objects.create_user(
+            email="bob@company.com",
+            password="ChangeMe123!",
+            first_name="Bob",
+            last_name="Smith",
+        )
+
+    def setUp(self) -> None:
+        self.client.force_authenticate(user=self.alice)
+
+    def test_list_tickets_returns_paginated_results(self) -> None:
+        create_ticket(
+            title="First ticket",
+            description="First description.",
+            created_by=self.alice,
+        )
+        create_ticket(
+            title="Second ticket",
+            description="Second description.",
+            created_by=self.alice,
+        )
+
+        response = self.client.get(reverse("ticket-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 2)
+        self.assertEqual(len(response.data["results"]), 2)
+        self.assertIn("next", response.data)
+        self.assertIn("previous", response.data)
+        self.assertNotIn("comments", response.data["results"][0])
+
+    def test_list_tickets_requires_authentication(self) -> None:
+        self.client.force_authenticate(user=None)
+
+        response = self.client.get(reverse("ticket-list"))
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.AUTHENTICATION_REQUIRED)
+
+    def test_list_tickets_supports_ordering(self) -> None:
+        create_ticket(
+            title="Alpha ticket",
+            description="Alpha description.",
+            created_by=self.alice,
+            priority=TicketPriority.LOW,
+        )
+        create_ticket(
+            title="Zulu ticket",
+            description="Zulu description.",
+            created_by=self.alice,
+            priority=TicketPriority.HIGH,
+        )
+
+        response = self.client.get(reverse("ticket-list"), {"ordering": "title"})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        titles = [item["title"] for item in response.data["results"]]
+        self.assertEqual(titles, sorted(titles))
+
+    def test_list_tickets_rejects_invalid_ordering(self) -> None:
+        response = self.client.get(reverse("ticket-list"), {"ordering": "invalid"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
+
+    def test_retrieve_ticket_includes_comments(self) -> None:
+        ticket = create_ticket(
+            title="Detail ticket",
+            description="Detail description.",
+            created_by=self.alice,
+        )
+        Comment.objects.create(
+            ticket=ticket,
+            message="Visible comment.",
+            created_by=self.alice,
+        )
+
+        response = self.client.get(reverse("ticket-detail", kwargs={"pk": ticket.id}))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["id"], str(ticket.id))
+        self.assertEqual(len(response.data["comments"]), 1)
+        self.assertEqual(response.data["comments"][0]["message"], "Visible comment.")
+
+    def test_retrieve_missing_ticket_returns_not_found(self) -> None:
+        response = self.client.get(reverse("ticket-detail", kwargs={"pk": uuid.uuid4()}))
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.NOT_FOUND)
+
+    def test_create_ticket_returns_ticket(self) -> None:
+        response = self.client.post(
+            reverse("ticket-list"),
+            {
+                "title": "New ticket",
+                "description": "New description.",
+                "priority": TicketPriority.HIGH,
+                "assigned_user_id": str(self.bob.id),
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["title"], "New ticket")
+        self.assertEqual(response.data["priority"], TicketPriority.HIGH)
+        self.assertEqual(response.data["status"], TicketStatus.OPEN)
+        self.assertEqual(response.data["assigned_user"]["email"], "bob@company.com")
+        self.assertEqual(response.data["created_by"]["email"], "alice@company.com")
+
+    def test_create_ticket_rejects_invalid_payload(self) -> None:
+        response = self.client.post(
+            reverse("ticket-list"),
+            {"title": "   ", "description": "Valid description."},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
+
+    def test_update_ticket_returns_updated_ticket(self) -> None:
+        ticket = create_ticket(
+            title="Original title",
+            description="Original description.",
+            created_by=self.alice,
+        )
+
+        response = self.client.patch(
+            reverse("ticket-detail", kwargs={"pk": ticket.id}),
+            {"title": "Updated title", "assigned_user_id": str(self.bob.id)},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["title"], "Updated title")
+        self.assertEqual(response.data["assigned_user"]["email"], "bob@company.com")
+
+    def test_update_ticket_rejects_status_field(self) -> None:
+        ticket = create_ticket(
+            title="Workflow ticket",
+            description="Description.",
+            created_by=self.alice,
+        )
+
+        response = self.client.patch(
+            reverse("ticket-detail", kwargs={"pk": ticket.id}),
+            {"status": TicketStatus.IN_PROGRESS},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
+
+    def test_delete_ticket_is_not_supported(self) -> None:
+        ticket = create_ticket(
+            title="Protected ticket",
+            description="Description.",
+            created_by=self.alice,
+        )
+
+        response = self.client.delete(reverse("ticket-detail", kwargs={"pk": ticket.id}))
+
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertTrue(Ticket.objects.filter(pk=ticket.id).exists())
