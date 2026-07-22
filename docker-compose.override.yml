@@ -7,8 +7,7 @@ services:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
       - ./backend:/app
-    # Replace with runserver/gunicorn after Django scaffold (M-02):
-    # command: python manage.py runserver 0.0.0.0:8000
+    command: python manage.py runserver 0.0.0.0:8000
 
   frontend:
     ports:

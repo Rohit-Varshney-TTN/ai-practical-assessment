@@ -19,9 +19,8 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Uncomment when backend/requirements/ exists (M-02+):
-# COPY backend/requirements/ /tmp/requirements/
-# RUN pip install --no-cache-dir -r /tmp/requirements/dev.txt
+COPY backend/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY docker/backend/entrypoint.sh /entrypoint.sh
 COPY docker/backend/healthcheck.sh /healthcheck.sh
