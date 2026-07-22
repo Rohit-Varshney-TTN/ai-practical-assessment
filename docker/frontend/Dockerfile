@@ -10,9 +10,8 @@ WORKDIR /app
 # node:22-alpine ships with the non-root "node" user (uid 1000).
 USER node
 
-# Uncomment when frontend/package.json exists (M-03+):
-# COPY --chown=node:node frontend/package.json frontend/package-lock.json ./
-# RUN npm ci
+COPY --chown=node:node frontend/package.json frontend/package-lock.json ./
+RUN npm ci
 
 COPY --chown=node:node docker/frontend/healthcheck.sh /healthcheck.sh
 RUN chmod +x /healthcheck.sh
