@@ -77,6 +77,16 @@ class User(AbstractBaseUser, BaseModel):
     def __str__(self) -> str:
         return self.email
 
+    def has_perm(self, perm: str, obj: object | None = None) -> bool:
+        """Active staff accounts have full access; this model has no granular perms."""
+        return self.is_active and self.is_staff
+
+    def has_perms(self, perm_list, obj: object | None = None) -> bool:
+        return self.is_active and self.is_staff
+
+    def has_module_perms(self, app_label: str) -> bool:
+        return self.is_active and self.is_staff
+
     @property
     def full_name(self) -> str:
         return normalize_whitespace(f"{self.first_name} {self.last_name}")

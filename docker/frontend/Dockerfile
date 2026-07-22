@@ -8,6 +8,9 @@ ENV NODE_ENV=development
 WORKDIR /app
 
 # node:22-alpine ships with the non-root "node" user (uid 1000).
+# WORKDIR creates /app owned by root, so hand it to "node" before switching
+# users; otherwise "npm ci" cannot create /app/node_modules.
+RUN chown node:node /app
 USER node
 
 COPY --chown=node:node frontend/package.json frontend/package-lock.json ./
