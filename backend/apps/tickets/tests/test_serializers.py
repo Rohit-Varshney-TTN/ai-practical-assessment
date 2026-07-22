@@ -11,6 +11,7 @@ from apps.tickets.api.serializers import (
     TicketStatusTransitionSerializer,
     TicketUpdateSerializer,
 )
+from apps.tickets.exceptions import InvalidStatusTransitionError
 from apps.tickets.models import Ticket
 from apps.tickets.services import create_ticket
 from apps.users.models import User
@@ -212,3 +213,14 @@ class TicketStatusTransitionSerializerTests(TestCase):
         ticket = serializer.save()
 
         self.assertEqual(ticket.status, TicketStatus.IN_PROGRESS)
+
+    def test_rejects_invalid_transition(self) -> None:
+        serializer = TicketStatusTransitionSerializer(
+            instance=self.ticket,
+            data={"status": TicketStatus.RESOLVED},
+            partial=True,
+        )
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        with self.assertRaises(InvalidStatusTransitionError):
+            serializer.save()

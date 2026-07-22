@@ -25,4 +25,5 @@ urlpatterns = [
     ),
     path("api-auth/", include("rest_framework.urls")),
     path("api/v1/", include("apps.tickets.api.urls")),
+    path("api/v1/", include("apps.users.api.urls")),
 ]

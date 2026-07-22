@@ -1,5 +1,9 @@
 """API URL routes for the users app."""
 
-from django.urls import URLPattern, URLResolver
+from django.urls import URLPattern, URLResolver, path
 
-urlpatterns: list[URLPattern | URLResolver] = []
+from apps.users.api.views import UserListView
+
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("users/", UserListView.as_view(), name="user-list"),
+]

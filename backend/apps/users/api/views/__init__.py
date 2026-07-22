@@ -1,1 +1,3 @@
-"""DRF views and viewsets for the users app."""
+from apps.users.api.views.user import UserListView
+
+__all__ = ["UserListView"]
