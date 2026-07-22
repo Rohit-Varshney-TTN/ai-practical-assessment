@@ -41,15 +41,26 @@ class InvalidStatusTransitionError(UnprocessableEntityError):
     default_code = ErrorCode.INVALID_STATUS_TRANSITION
     default_message = "The requested status transition is not allowed."
 
-    def __init__(self, *, from_status: str, to_status: str) -> None:
+    def __init__(
+        self,
+        *,
+        from_status: str,
+        to_status: str,
+        allowed_targets: tuple[str, ...] = (),
+    ) -> None:
+        if allowed_targets:
+            allowed_message = (
+                f"Allowed transitions from {from_status}: {', '.join(allowed_targets)}."
+            )
+        else:
+            allowed_message = (
+                f"Transition from '{from_status}' to '{to_status}' is not allowed."
+            )
+
         super().__init__(
-            message=f"Cannot transition from '{from_status}' to '{to_status}'.",
-            details=[
-                ErrorDetail(
-                    field="status",
-                    message=f"Transition from '{from_status}' to '{to_status}' is not allowed.",
-                )
-            ],
+            message=f"Cannot transition from {from_status} to {to_status}.",
+            details=[ErrorDetail(field="status", message=allowed_message)],
         )
         self.from_status = from_status
         self.to_status = to_status
+        self.allowed_targets = allowed_targets

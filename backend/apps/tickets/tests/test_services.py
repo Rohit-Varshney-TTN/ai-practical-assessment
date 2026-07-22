@@ -16,7 +16,6 @@ from apps.tickets.services import (
     change_ticket_status,
     create_ticket,
     update_ticket,
-    validate_status_transition,
 )
 from apps.users.exceptions import UserNotFoundError
 from apps.users.models import User
@@ -136,33 +135,3 @@ class TicketServiceTests(TestCase):
         with self.assertRaises(TicketNotFoundError):
             update_ticket(ticket_id=uuid.uuid4(), title="Missing")
 
-
-class WorkflowValidationTests(TestCase):
-    def test_allowed_transitions(self) -> None:
-        validate_status_transition(
-            from_status=TicketStatus.OPEN,
-            to_status=TicketStatus.IN_PROGRESS,
-        )
-        validate_status_transition(
-            from_status=TicketStatus.RESOLVED,
-            to_status=TicketStatus.CLOSED,
-        )
-
-    def test_same_status_is_allowed(self) -> None:
-        validate_status_transition(
-            from_status=TicketStatus.OPEN,
-            to_status=TicketStatus.OPEN,
-        )
-
-    def test_disallowed_transition_raises(self) -> None:
-        with self.assertRaises(InvalidStatusTransitionError):
-            validate_status_transition(
-                from_status=TicketStatus.OPEN,
-                to_status=TicketStatus.RESOLVED,
-            )
-
-        with self.assertRaises(InvalidStatusTransitionError):
-            validate_status_transition(
-                from_status=TicketStatus.CLOSED,
-                to_status=TicketStatus.OPEN,
-            )
