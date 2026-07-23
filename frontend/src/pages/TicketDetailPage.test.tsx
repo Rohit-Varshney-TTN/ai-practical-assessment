@@ -14,6 +14,7 @@ function renderPage(options: Parameters<typeof renderWithProviders>[1] = {}) {
   return renderWithProviders(<TicketDetailPage />, {
     route: "/tickets/ticket-1",
     path: "/tickets/:ticketId",
+    authenticated: true,
     ...options,
   });
 }

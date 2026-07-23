@@ -1,13 +1,17 @@
 import "@testing-library/jest-dom/vitest";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 
+import { clearTokens } from "@/services/auth/tokenStorage";
 import { server } from "@/test/server";
 
 // --- MSW lifecycle -------------------------------------------------------
 // Fail loudly on any request that does not have a matching handler so tests
 // never silently pass against an unmocked endpoint.
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  clearTokens();
+});
 afterAll(() => server.close());
 
 // --- jsdom polyfills -----------------------------------------------------

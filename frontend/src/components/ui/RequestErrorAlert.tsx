@@ -29,7 +29,7 @@ export function RequestErrorAlert({
   const resolvedMessage =
     message ??
     (error.status === 401
-      ? "Sign in to continue. Authentication will be wired in a later milestone."
+      ? "Your session has expired or you are not signed in. Please sign in again."
       : error.message);
 
   return (

@@ -21,7 +21,7 @@ describe("RequestErrorAlert", () => {
     renderWithProviders(<RequestErrorAlert error={error} onRetry={vi.fn()} />);
 
     expect(screen.getByText("Authentication required")).toBeInTheDocument();
-    expect(screen.getByText(/sign in to continue/i)).toBeInTheDocument();
+    expect(screen.getByText(/session has expired/i)).toBeInTheDocument();
   });
 
   it("prefers explicit title and message overrides", () => {

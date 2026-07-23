@@ -1,10 +1,12 @@
 import { lazy } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 
+import { ProtectedRoute } from "@/components/routes/ProtectedRoute";
 import { AppLayout } from "@/layouts/AppLayout";
+import { AuthLayout } from "@/layouts/AuthLayout";
 import { paths } from "@/routes/paths";
 
-const HomePage = lazy(() => import("@/pages/HomePage"));
+const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const TicketListPage = lazy(() => import("@/pages/TicketListPage"));
 const TicketCreatePage = lazy(() => import("@/pages/TicketCreatePage"));
 const TicketEditPage = lazy(() => import("@/pages/TicketEditPage"));
@@ -13,37 +15,52 @@ const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 export const router = createBrowserRouter([
   {
-    path: paths.home,
-    element: <AppLayout />,
+    path: paths.login,
+    element: <AuthLayout />,
     children: [
       {
         index: true,
-        element: <HomePage />,
+        element: <LoginPage />,
       },
+    ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [
       {
-        path: "tickets",
+        path: paths.home,
+        element: <AppLayout />,
         children: [
           {
             index: true,
-            element: <TicketListPage />,
+            element: <Navigate to={paths.tickets} replace />,
           },
           {
-            path: "new",
-            element: <TicketCreatePage />,
+            path: "tickets",
+            children: [
+              {
+                index: true,
+                element: <TicketListPage />,
+              },
+              {
+                path: "new",
+                element: <TicketCreatePage />,
+              },
+              {
+                path: ":ticketId/edit",
+                element: <TicketEditPage />,
+              },
+              {
+                path: ":ticketId",
+                element: <TicketDetailPage />,
+              },
+            ],
           },
           {
-            path: ":ticketId/edit",
-            element: <TicketEditPage />,
-          },
-          {
-            path: ":ticketId",
-            element: <TicketDetailPage />,
+            path: "*",
+            element: <NotFoundPage />,
           },
         ],
-      },
-      {
-        path: "*",
-        element: <NotFoundPage />,
       },
     ],
   },

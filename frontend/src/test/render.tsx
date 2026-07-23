@@ -4,7 +4,10 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
+import { AuthProvider } from "@/context/AuthContext";
+import { setTokens } from "@/services/auth/tokenStorage";
 import { lightTheme } from "@/theme";
+import { testTokens } from "@/test/handlers";
 
 /** Surfaces the current location so tests can assert navigation side effects. */
 function LocationDisplay() {
@@ -24,6 +27,8 @@ type RenderWithProvidersOptions = {
   path?: string;
   /** Optional router location state (e.g. a one-time page notice). */
   state?: unknown;
+  /** Seed JWT tokens before rendering. */
+  authenticated?: boolean;
   renderOptions?: Omit<RenderOptions, "wrapper">;
 };
 
@@ -35,8 +40,18 @@ type RenderWithProvidersOptions = {
  */
 export function renderWithProviders(
   ui: ReactElement,
-  { route = "/", path = "*", state, renderOptions }: RenderWithProvidersOptions = {},
+  {
+    route = "/",
+    path = "*",
+    state,
+    authenticated = false,
+    renderOptions,
+  }: RenderWithProvidersOptions = {},
 ) {
+  if (authenticated) {
+    setTokens({ access: testTokens.access, refresh: testTokens.refresh });
+  }
+
   const user = userEvent.setup();
   const [pathname, search] = route.split("?");
   const initialEntry =
@@ -46,12 +61,14 @@ export function renderWithProviders(
 
   const result = render(
     <ThemeProvider theme={lightTheme}>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <Routes>
-          <Route path={path} element={ui} />
-        </Routes>
-        <LocationDisplay />
-      </MemoryRouter>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <Routes>
+            <Route path={path} element={ui} />
+          </Routes>
+          <LocationDisplay />
+        </MemoryRouter>
+      </AuthProvider>
     </ThemeProvider>,
     renderOptions,
   );

@@ -3,6 +3,7 @@ import GlobalStyles from "@mui/material/GlobalStyles";
 import { ThemeProvider } from "@mui/material/styles";
 import type { ReactNode } from "react";
 
+import { AuthProvider } from "@/context/AuthContext";
 import { ThemeModeProvider, useThemeMode } from "@/context/ThemeModeContext";
 import { darkTheme, globalStyles, lightTheme } from "@/theme";
 
@@ -26,7 +27,9 @@ function ThemedApp({ children }: AppProvidersProps) {
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <ThemeModeProvider>
-      <ThemedApp>{children}</ThemedApp>
+      <AuthProvider>
+        <ThemedApp>{children}</ThemedApp>
+      </AuthProvider>
     </ThemeModeProvider>
   );
 }

@@ -16,7 +16,7 @@ export function TicketListErrorState({ error, onRetry }: TicketListErrorStatePro
       }
       message={
         error.status === 401
-          ? "Sign in to view the ticket list. Authentication will be wired in a later milestone."
+          ? "Sign in to view the ticket list."
           : undefined
       }
     />

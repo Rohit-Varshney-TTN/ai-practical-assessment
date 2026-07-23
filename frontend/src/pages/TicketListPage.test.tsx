@@ -21,7 +21,11 @@ vi.mock("@/services/tickets", async (importOriginal) => {
 const ticketsUrl = apiUrl("/api/v1/tickets/");
 
 function renderPage(route = "/tickets") {
-  return renderWithProviders(<TicketListPage />, { route, path: "/tickets" });
+  return renderWithProviders(<TicketListPage />, {
+    route,
+    path: "/tickets",
+    authenticated: true,
+  });
 }
 
 describe("TicketListPage", () => {

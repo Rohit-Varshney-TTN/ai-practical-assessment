@@ -19,14 +19,14 @@ describe("CommentsSection", () => {
       }),
     );
 
-    renderWithProviders(<CommentsSection ticketId="ticket-1" />);
+    renderWithProviders(<CommentsSection ticketId="ticket-1" />, { authenticated: true });
 
     expect(screen.queryByRole("button", { name: "Post comment" })).not.toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Post comment" })).toBeInTheDocument();
   });
 
   it("renders the empty state when there are no comments", async () => {
-    renderWithProviders(<CommentsSection ticketId="ticket-1" />);
+    renderWithProviders(<CommentsSection ticketId="ticket-1" />, { authenticated: true });
 
     expect(await screen.findByText("No comments yet")).toBeInTheDocument();
   });
@@ -53,7 +53,7 @@ describe("CommentsSection", () => {
       ),
     );
 
-    renderWithProviders(<CommentsSection ticketId="ticket-1" />);
+    renderWithProviders(<CommentsSection ticketId="ticket-1" />, { authenticated: true });
 
     const first = await screen.findByText("First message");
     const second = screen.getByText("Second message");
@@ -64,7 +64,9 @@ describe("CommentsSection", () => {
   });
 
   it("posts a new comment and shows a success message", async () => {
-    const { user } = renderWithProviders(<CommentsSection ticketId="ticket-1" />);
+    const { user } = renderWithProviders(<CommentsSection ticketId="ticket-1" />, {
+      authenticated: true,
+    });
 
     await screen.findByText("No comments yet");
 
@@ -78,7 +80,9 @@ describe("CommentsSection", () => {
   });
 
   it("validates that a comment message is required", async () => {
-    const { user } = renderWithProviders(<CommentsSection ticketId="ticket-1" />);
+    const { user } = renderWithProviders(<CommentsSection ticketId="ticket-1" />, {
+      authenticated: true,
+    });
 
     await screen.findByText("No comments yet");
     await user.click(screen.getByRole("button", { name: "Post comment" }));
@@ -94,7 +98,9 @@ describe("CommentsSection", () => {
       ),
     );
 
-    const { user } = renderWithProviders(<CommentsSection ticketId="ticket-1" />);
+    const { user } = renderWithProviders(<CommentsSection ticketId="ticket-1" />, {
+      authenticated: true,
+    });
 
     expect(await screen.findByText("Unable to load comments")).toBeInTheDocument();
 
@@ -105,7 +111,9 @@ describe("CommentsSection", () => {
   });
 
   it("shows a field error when submitting a comment fails", async () => {
-    const { user } = renderWithProviders(<CommentsSection ticketId="ticket-1" />);
+    const { user } = renderWithProviders(<CommentsSection ticketId="ticket-1" />, {
+      authenticated: true,
+    });
 
     await screen.findByText("No comments yet");
 
