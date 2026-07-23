@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from apps.core.permissions import AllowUnauthenticatedAccess, IsAuthenticatedAPIUser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -24,7 +24,7 @@ class LoginView(APIView):
     """
 
     authentication_classes: list = []
-    permission_classes = [AllowAny]
+    permission_classes = [AllowUnauthenticatedAccess]
 
     @extend_schema(
         tags=["Authentication"],
@@ -87,7 +87,7 @@ class TokenRefreshView(APIView):
     """
 
     authentication_classes: list = []
-    permission_classes = [AllowAny]
+    permission_classes = [AllowUnauthenticatedAccess]
 
     @extend_schema(
         tags=["Authentication"],
@@ -133,7 +133,7 @@ class LogoutView(APIView):
     """
 
     authentication_classes: list = []
-    permission_classes = [AllowAny]
+    permission_classes = [AllowUnauthenticatedAccess]
 
     @extend_schema(
         tags=["Authentication"],
@@ -161,7 +161,7 @@ class LogoutView(APIView):
 class CurrentUserProfileView(APIView):
     """Return the authenticated user's profile summary."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAPIUser]
 
     @extend_schema(
         tags=["Authentication"],

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from django.http import StreamingHttpResponse
-from rest_framework.permissions import IsAuthenticated
+from apps.core.permissions import IsAuthenticatedAPIUser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,7 +21,7 @@ class TicketExportView(TicketListFilteringMixin, APIView):
     authenticated user (BR-09).
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedAPIUser]
 
     def get(self, request: Request, *args, **kwargs) -> Response:
         queryset = get_export_tickets_queryset(user=request.user, view=self)

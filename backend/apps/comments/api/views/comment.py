@@ -5,7 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from rest_framework import mixins, viewsets
-from rest_framework.permissions import IsAuthenticated
+from apps.comments.api.permissions import CanAccessTicketComments
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -30,7 +30,7 @@ class TicketCommentViewSet(
     writes rely on the service layer for the same check.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanAccessTicketComments]
     pagination_class = StandardPagination
     http_method_names = ("get", "post", "head", "options")
 

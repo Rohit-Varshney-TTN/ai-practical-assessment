@@ -10,7 +10,7 @@ import logging
 
 from django.db import connection
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from apps.core.permissions import AllowUnauthenticatedAccess
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -25,7 +25,7 @@ class LivenessView(APIView):
     """Confirm the API process is running (no dependencies checked)."""
 
     authentication_classes: list = []
-    permission_classes = [AllowAny]
+    permission_classes = [AllowUnauthenticatedAccess]
 
     def get(self, request: Request) -> Response:
         return Response({"status": "ok"})
@@ -35,7 +35,7 @@ class ReadinessView(APIView):
     """Confirm the API can serve traffic, including database connectivity."""
 
     authentication_classes: list = []
-    permission_classes = [AllowAny]
+    permission_classes = [AllowUnauthenticatedAccess]
 
     def get(self, request: Request) -> Response:
         try:

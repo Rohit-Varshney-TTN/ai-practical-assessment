@@ -6,7 +6,7 @@ from uuid import UUID
 
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from apps.tickets.api.permissions import CanAccessTicket
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -41,7 +41,7 @@ class TicketViewSet(
     supported in v1 — use the cancelled workflow status instead.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanAccessTicket]
     pagination_class = StandardPagination
     http_method_names = ("get", "post", "patch", "head", "options")
 
