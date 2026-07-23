@@ -15,6 +15,7 @@ from rest_framework.exceptions import (
     ValidationError as DRFValidationError,
 )
 from rest_framework.views import exception_handler as drf_exception_handler
+from rest_framework_simplejwt.exceptions import TokenError
 
 from apps.core.api.responses import error_response
 from apps.core.constants import REQUEST_ID_HEADER
@@ -114,6 +115,14 @@ def custom_exception_handler(exc: Exception, context: dict[str, Any]):
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             request_id=request_id,
             headers=headers,
+        )
+
+    if isinstance(exc, TokenError):
+        return error_response(
+            code=ErrorCode.AUTHENTICATION_REQUIRED,
+            message="Token is invalid or expired.",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            request_id=request_id,
         )
 
     response = drf_exception_handler(exc, context)
