@@ -16,6 +16,7 @@ from config.env import (
     env_list,
     load_environment,
 )
+from config.jwt import jwt_authentication_classes, simple_jwt_settings
 
 load_environment()
 
@@ -42,6 +43,7 @@ THIRD_PARTY_APPS = [
     "corsheaders",
     "django_filters",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "drf_spectacular",
 ]
 
@@ -125,12 +127,16 @@ CORS_ALLOWED_ORIGINS = env_list(
 )
 CORS_ALLOW_CREDENTIALS = True
 
+# CSRF — trusted browser origins for cross-origin session auth (see .env.example)
+CSRF_TRUSTED_ORIGINS = env_list(
+    "CSRF_TRUSTED_ORIGINS",
+    default=CORS_ALLOWED_ORIGINS,
+)
+
 # Django REST Framework
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
-    ],
+    "DEFAULT_AUTHENTICATION_CLASSES": jwt_authentication_classes(),
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
@@ -153,6 +159,10 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.core.api.exception_handler.custom_exception_handler",
 }
 
+# JWT (djangorestframework-simplejwt) — see .env.example for tunables
+
+SIMPLE_JWT = simple_jwt_settings(signing_key=SECRET_KEY)
+
 # drf-spectacular
 
 SPECTACULAR_SETTINGS = {
@@ -161,6 +171,16 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "SECURITY": [{"bearerAuth": []}],
+    "APPEND_COMPONENTS": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+            },
+        },
+    },
 }
 
 # Logging
