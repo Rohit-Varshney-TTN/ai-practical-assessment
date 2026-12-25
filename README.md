@@ -169,7 +169,7 @@ docker compose exec backend python manage.py ingest_knowledge_base
 
 Use the **Support assistant** button in the app (bottom-right) to chat. In Docker dev, the assistant is already enabled with a **stub LLM** (no API key). Ticket tools use the same database as the rest of the app.
 
-Migrations run automatically when the backend container starts (`docker-compose.override.yml`).
+Migrations run automatically when the backend container starts (`docker/backend/entrypoint.sh`).
 
 ### Optional: use Google Gemini instead of stub
 
@@ -194,14 +194,15 @@ Docker Compose still sets `ASSISTANT_ENABLED=1` for local dev; Gemini settings c
 | ------- | ---------- |
 | Backend keeps restarting | `docker compose logs backend --tail 80` — rebuild: `docker compose build backend && docker compose up -d backend` |
 | `unapplied migration(s) ... ai_assistant` | `docker compose exec backend python manage.py migrate` |
-| Assistant chat 503 / “disabled” | Ensure you use `docker compose` (not backend alone) so `docker-compose.override.yml` applies; or set `ASSISTANT_ENABLED=1` in `.env` and restart |
+| Assistant chat 503 / “disabled” | Use `docker compose up` from repo root (compose sets `ASSISTANT_ENABLED=1`); or set `ASSISTANT_ENABLED=1` in `.env` and restart |
 | `Unable to initialize vector store` | One-time fix: `docker compose exec -u root backend chown -R appuser:appgroup /var/assistant` then run `ingest_knowledge_base` again |
 | Policy questions empty | Run step 6 (`ingest_knowledge_base`) |
-| `ingest_knowledge_base` — `text-embedding-004` 404 | Use **`ASSISTANT_EMBEDDING_PROVIDER=deterministic`** for local ingest (set in `docker-compose.override.yml` by default), or set **`ASSISTANT_EMBEDDING_MODEL=gemini-embedding-001`** with a valid API key for Gemini embeddings. Run from repo root: `docker compose exec backend python manage.py ingest_knowledge_base` |
+| `ingest_knowledge_base` — `text-embedding-004` 404 | Use **`ASSISTANT_EMBEDDING_PROVIDER=deterministic`** for local ingest (`docker-compose.yml` default), or set **`ASSISTANT_EMBEDDING_MODEL=gemini-embedding-001`** with a valid API key for Gemini embeddings. Run from repo root: `docker compose exec backend python manage.py ingest_knowledge_base` |
 | Assistant chat — “degraded” / logs `gemini-2.x` **404 NOT_FOUND** | Google retired older Flash ids for new API keys. Set **`ASSISTANT_LLM_MODEL=gemini-3.5-flash-lite`** in `.env` (see `.env.example`), then `docker compose up -d backend`. For offline demo use **`ASSISTANT_LLM_PROVIDER=stub`**. |
 | Port already in use | Change `BACKEND_PORT` / `FRONTEND_PORT` in `.env` |
-| Frontend logs `vite: not found` | The `sts_frontend_node_modules` volume was empty (bind mount hides image deps). Restart: `docker compose up -d frontend` — dev override runs `npm ci` when `vite` is missing. Or once: `docker compose exec frontend npm ci`. |
-| `compose up` — frontend name already in use | A **stopped** container still owns `support-ticket-system-frontend-1`. Remove it: `docker rm -f support-ticket-system-frontend-1`, then from **repo root** run `docker compose up -d` (not from `frontend/`). Or: `docker compose down --remove-orphans` then `up -d`. |
+| Frontend logs `vite: not found` | The `sts_frontend_node_modules` volume was empty (bind mount hides image deps). Restart: `docker compose up -d frontend` — compose runs `npm ci` when `vite` is missing. Or once: `docker compose exec frontend npm ci`. |
+| Frontend **Creating** for many minutes | **First start** (or after `docker compose down -v`) runs `npm ci` into the `sts_frontend_node_modules` volume once; later starts are fast. Do not `Ctrl+Z` during `compose up`. |
+| `compose up` — container name already in use | Usually a **leftover** container from an interrupted `compose up` (e.g. Ctrl+Z). From **repo root**: `docker compose down --remove-orphans` then `docker compose up -d`. Legacy fixed names (`sts-frontend`, etc.): `docker rm -f sts-frontend sts-backend sts-db`. Compose uses project-scoped names (`support-ticket-system-frontend-1`) so this should be rare. |
 | `npm ci` EACCES on `frontend/node_modules` | A root-owned `node_modules` folder on the host blocks installs. Remove it and reinstall: `sudo rm -rf frontend/node_modules` then `cd frontend && npm ci` (or fix owner: `sudo chown -R $USER:$USER frontend/node_modules`). Prefer Docker dev: dependencies live in the `sts_frontend_node_modules` volume, not on the host. |
 
 ### More detail
@@ -239,12 +240,8 @@ For native runs, point `POSTGRES_HOST=localhost` (or set `DATABASE_URL`) in
 
 ## Docker Usage
 
-Two compose files are used:
-
-- **`docker-compose.yml`** — base service definitions (db, backend, frontend).
-- **`docker-compose.override.yml`** — auto-loaded for local development; adds
-  host port mappings, source bind-mounts, and the dev `command`s (Django
-  `runserver`, Vite dev server).
+**`docker-compose.yml`** — local development stack (Postgres, Django `runserver`,
+Vite dev server, bind mounts, assistant defaults).
 
 | Service      | Image / build                                        | Container port | Host port                | Notes                                                                          |
 | ------------ | ---------------------------------------------------- | -------------- | ------------------------ | ------------------------------------------------------------------------------ |
@@ -260,15 +257,12 @@ docker compose up -d                 # start detached
 docker compose logs -f backend       # tail backend logs
 docker compose exec backend bash     # shell into backend
 docker compose exec backend python manage.py <command>
-docker compose down                  # stop and remove containers
-docker compose down -v               # ...and drop the database volume
+docker compose down --remove-orphans # stop and remove project containers (+ stray orphans)
+docker compose down -v               # ...and drop named volumes (DB, node_modules, Chroma)
 ```
 
-> The base `docker-compose.yml` alone does not start the app servers (the base
-> image `CMD` is a no-op); the dev servers come from
-> `docker-compose.override.yml`, which Compose loads automatically. A dedicated
-> production compose/serving path (gunicorn, nginx build) is **not** included —
-> see [Known Limitations](#known-limitations).
+> A dedicated production compose/serving path (gunicorn, nginx build) is **not**
+> included — see [Known Limitations](#known-limitations).
 
 ## Environment Variables
 
@@ -305,7 +299,7 @@ to `.env` and adjust. Never commit `.env`.
 
 The backend entrypoint (`docker/backend/entrypoint.sh`) runs
 `python manage.py migrate --noinput` on every container **start**. Local dev also
-runs migrate before `runserver` via `docker-compose.override.yml`. After pulling
+runs migrate via `docker/backend/entrypoint.sh` before `runserver`. After pulling
 new migration files while containers are already running, run migrate manually
 (see [AI troubleshooting](#assistant-troubleshooting)).
 
@@ -560,8 +554,7 @@ Disallowed transitions return `422 INVALID_STATUS_TRANSITION`.
 │       ├── constants/, types/, utils/, theme/, context/, layouts/, routes/
 │       └── test/                # Vitest setup, MSW handlers, factories, render
 ├── docker/                      # backend & frontend Dockerfiles, entrypoint, healthchecks
-├── docker-compose.yml           # base services
-├── docker-compose.override.yml  # dev overrides (ports, mounts, commands)
+├── docker-compose.yml           # local dev stack (db, backend, frontend)
 ├── .env.example                 # documented environment template
 ├── docs/ai-assistant/           # C2 architecture, flows, demo guide, final report
 ├── data/support_assistant_rag_knowledge_base/  # synthetic RAG Markdown (KB only)

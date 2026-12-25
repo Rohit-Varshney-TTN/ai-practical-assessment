@@ -39,7 +39,7 @@
 **Modified (representative):**
 
 - `backend/config/settings/base.py`, `backend/config/urls.py` — app wiring, JWT, throttle
-- `docker-compose.override.yml` — KB mount, migrate-before-runserver
+- `docker-compose.yml` — KB mount, runserver, assistant env defaults
 - `docker/backend/Dockerfile` — installs `requirements-ai.txt`
 - `.env.example` — assistant and MCP variables
 - Frontend layout/navigation/dashboard/assistant widget integration

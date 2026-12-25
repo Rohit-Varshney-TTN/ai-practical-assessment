@@ -24,5 +24,5 @@ EXPOSE 5173
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["/healthcheck.sh"]
 
-# Default command overridden in docker-compose.override.yml once Vite exists.
+# Dev command is set in docker-compose.yml (Vite + optional npm ci on first start).
 CMD ["sleep", "infinity"]
