@@ -1,8 +1,8 @@
+import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import { useState } from "react";
 
-import { ContentCard } from "@/components/common/ContentCard";
-import { SectionHeading } from "@/components/common/SectionHeading";
+import { ThemedContentPanel } from "@/components/common/ThemedContentPanel";
 import { CommentForm } from "@/components/tickets/comments/CommentForm";
 import { CommentList } from "@/components/tickets/comments/CommentList";
 import {
@@ -38,9 +38,11 @@ export function CommentsSection({ ticketId }: CommentsSectionProps) {
   };
 
   return (
-    <ContentCard aria-busy={loading} aria-label="Comments">
-      <SectionHeading id="comments-heading">Comments</SectionHeading>
-
+    <ThemedContentPanel
+      title="Comments"
+      subtitle="Team discussion on this ticket"
+    >
+      <Box aria-busy={loading} aria-label="Comments">
       {successMessage ? (
         <FeedbackAlert
           severity="success"
@@ -62,7 +64,7 @@ export function CommentsSection({ ticketId }: CommentsSectionProps) {
 
       {!loading && !error ? <CommentList comments={comments} /> : null}
 
-      <Divider sx={{ my: 3 }} />
+      <Divider sx={{ my: 2 }} />
 
       {loading ? (
         <CommentFormSkeleton />
@@ -73,6 +75,7 @@ export function CommentsSection({ ticketId }: CommentsSectionProps) {
           onSubmit={handleSubmit}
         />
       )}
-    </ContentCard>
+      </Box>
+    </ThemedContentPanel>
   );
 }

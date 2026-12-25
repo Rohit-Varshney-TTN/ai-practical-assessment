@@ -26,7 +26,7 @@ describe("LoginPage", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("location-display")).toHaveTextContent(paths.tickets);
+      expect(screen.getByTestId("location-display")).toHaveTextContent(paths.home);
     });
   });
 

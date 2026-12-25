@@ -88,6 +88,38 @@ class TicketAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
 
+    def test_list_tickets_scope_mine_limits_to_creator(self) -> None:
+        create_ticket(
+            title="Alice ticket",
+            description="Created by Alice.",
+            created_by=self.alice,
+        )
+        create_ticket(
+            title="Bob ticket",
+            description="Created by Bob.",
+            created_by=self.bob,
+        )
+
+        self.client.force_authenticate(user=self.alice)
+        all_response = self.client.get(reverse("ticket-list"))
+        self.assertEqual(all_response.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(all_response.data["count"], 2)
+
+        mine_response = self.client.get(reverse("ticket-list"), {"scope": "mine"})
+        self.assertEqual(mine_response.status_code, status.HTTP_200_OK)
+        mine_titles = {item["title"] for item in mine_response.data["results"]}
+        self.assertIn("Alice ticket", mine_titles)
+        self.assertNotIn("Bob ticket", mine_titles)
+        self.assertTrue(
+            all(item["created_by"]["email"] == self.alice.email for item in mine_response.data["results"])
+        )
+
+    def test_list_tickets_rejects_invalid_scope(self) -> None:
+        response = self.client.get(reverse("ticket-list"), {"scope": "team"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["error"]["code"], ErrorCode.VALIDATION_ERROR)
+
     def test_list_tickets_filters_by_status(self) -> None:
         create_ticket(
             title="Open ticket",

@@ -1,9 +1,10 @@
 import {
+  DEFAULT_TICKET_LIST_SCOPE,
   DEFAULT_TICKET_ORDERING,
   DEFAULT_TICKET_PAGE_SIZE,
   TICKET_FILTER_QUERY_KEYS,
 } from "@/constants/tickets";
-import type { TicketListParams, TicketPriority, TicketStatus } from "@/types/ticket";
+import type { TicketListParams, TicketListScope, TicketPriority, TicketStatus } from "@/types/ticket";
 
 function parsePositiveInt(value: string | null, fallback: number): number {
   const parsed = Number.parseInt(value ?? "", 10);
@@ -31,11 +32,18 @@ const TICKET_STATUSES: TicketStatus[] = [
 
 const TICKET_PRIORITIES: TicketPriority[] = ["low", "medium", "high", "critical"];
 
+function parseListScope(value: string | null): TicketListScope {
+  return value === "mine" ? "mine" : DEFAULT_TICKET_LIST_SCOPE;
+}
+
 export function parseTicketListParams(searchParams: URLSearchParams): TicketListParams {
+  const scope = parseListScope(searchParams.get("scope"));
+
   return {
     page: parsePositiveInt(searchParams.get("page"), 1),
     pageSize: parsePositiveInt(searchParams.get("page_size"), DEFAULT_TICKET_PAGE_SIZE),
     ordering: searchParams.get("ordering") ?? DEFAULT_TICKET_ORDERING,
+    scope,
     title: searchParams.get("title")?.trim() || undefined,
     description: searchParams.get("description")?.trim() || undefined,
     status: parseEnumValue(searchParams.get("status"), TICKET_STATUSES),
@@ -46,9 +54,9 @@ export function parseTicketListParams(searchParams: URLSearchParams): TicketList
 
 export function buildTicketApiParams(
   params: TicketListParams,
-  options: { includePagination?: boolean } = {},
+  options: { includePagination?: boolean; includeScope?: boolean } = {},
 ): Record<string, string | number> {
-  const { includePagination = true } = options;
+  const { includePagination = true, includeScope = true } = options;
   const apiParams: Record<string, string | number> = {};
 
   if (includePagination) {
@@ -58,6 +66,10 @@ export function buildTicketApiParams(
 
   if (params.ordering) {
     apiParams.ordering = params.ordering;
+  }
+
+  if (includeScope && params.scope === "mine") {
+    apiParams.scope = "mine";
   }
 
   if (params.title) {

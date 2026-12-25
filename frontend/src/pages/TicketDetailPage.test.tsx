@@ -44,6 +44,17 @@ describe("TicketDetailPage", () => {
     expect(await screen.findByText("No comments yet")).toBeInTheDocument();
   });
 
+  it("updates ticket status from the workflow panel", async () => {
+    const { user } = renderPage();
+
+    await screen.findByRole("heading", { name: "Login page returns 500" });
+    await user.click(screen.getByRole("button", { name: "Start progress" }));
+
+    expect(await screen.findByText("Status updated to In Progress.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start progress" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark resolved" })).toBeInTheDocument();
+  });
+
   it("hides the edit action for tickets in a terminal state", async () => {
     server.use(
       http.get(detailUrl, ({ params }) =>

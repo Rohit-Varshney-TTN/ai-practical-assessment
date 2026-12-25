@@ -1,9 +1,12 @@
+import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { BackButton } from "@/components/common/BackButton";
-import { PageHeader } from "@/components/common/PageHeader";
-import { PageStack } from "@/components/common/PageStack";
+import { ThemedPageCard } from "@/components/common/ThemedPageCard";
 import { TicketForm } from "@/components/tickets/TicketForm";
 import { TicketFormSkeleton } from "@/components/tickets/TicketFormSkeleton";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -43,26 +46,37 @@ export function TicketCreatePage() {
   };
 
   return (
-    <PageStack>
-      <BackButton to={paths.tickets} label="Back to tickets" />
+    <Box sx={{ width: "100%" }}>
+      <Stack spacing={2}>
+        <BackButton to={paths.tickets} label="Back to tickets" />
 
-      <PageHeader title="Create ticket" subtitle="Submit a new support request." />
-
-      {usersLoading && users.length === 0 ? (
-        <TicketFormSkeleton />
-      ) : (
-        <TicketForm
-          mode="create"
-          users={users}
-          usersLoading={usersLoading}
-          usersErrorMessage={usersError?.message}
-          submitting={submitting}
-          serverError={serverError}
-          onSubmit={handleSubmit}
-          onCancel={() => navigate(paths.tickets)}
-        />
-      )}
-    </PageStack>
+        {usersLoading && users.length === 0 ? (
+          <TicketFormSkeleton />
+        ) : (
+          <ThemedPageCard
+            icon={<AddOutlinedIcon sx={{ fontSize: 20 }} />}
+            title="Create ticket"
+            subtitle={
+              <Typography variant="caption" color="text.secondary">
+                Submit a new support request — required fields are marked with *
+              </Typography>
+            }
+          >
+            <TicketForm
+              mode="create"
+              embedded
+              users={users}
+              usersLoading={usersLoading}
+              usersErrorMessage={usersError?.message}
+              submitting={submitting}
+              serverError={serverError}
+              onSubmit={handleSubmit}
+              onCancel={() => navigate(paths.tickets)}
+            />
+          </ThemedPageCard>
+        )}
+      </Stack>
+    </Box>
   );
 }
 

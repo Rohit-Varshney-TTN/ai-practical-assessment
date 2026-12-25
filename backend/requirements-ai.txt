@@ -1,0 +1,12 @@
+# Optional AI assistant runtime dependencies.
+# Install alongside requirements.txt:
+#   pip install -r requirements.txt -r requirements-ai.txt
+#
+# Vector store (chromadb), MCP SDK, and LLM SDKs will be pinned here in later
+# phases. Keep this file lean until those features land.
+
+pydantic>=2.10,<3
+pydantic-settings>=2.6,<3
+google-genai>=1.0,<2
+chromadb>=0.5,<2
+mcp>=1.24,<2

@@ -3,6 +3,7 @@
  */
 export const paths = {
   home: "/",
+  dashboard: "/",
   login: "/login",
   tickets: "/tickets",
   ticketCreate: "/tickets/new",

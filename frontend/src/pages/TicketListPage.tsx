@@ -1,10 +1,19 @@
+import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
+import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 import Box from "@mui/material/Box";
-import TablePagination from "@mui/material/TablePagination";
 import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import TablePagination from "@mui/material/TablePagination";
+import Typography from "@mui/material/Typography";
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 
-import { PageHeader } from "@/components/common/PageHeader";
+import {
+  themedPanelGradientSx,
+  themedSurfacePaperSx,
+  ThemedPageCard,
+} from "@/components/common/ThemedPageCard";
 import { FeedbackAlert } from "@/components/ui/FeedbackAlert";
 import { TicketFilters } from "@/components/tickets/TicketFilters";
 import { TicketListErrorState } from "@/components/tickets/TicketListErrorState";
@@ -19,7 +28,7 @@ import { useTickets } from "@/hooks/useTickets";
 import { useUsers } from "@/hooks/useUsers";
 import { paths } from "@/routes/paths";
 import { exportTicketsCsv } from "@/services/tickets";
-import type { TicketListParams, TicketOrderingField } from "@/types/ticket";
+import type { TicketListParams, TicketListScope, TicketOrderingField } from "@/types/ticket";
 import { toApiError } from "@/utils/apiError";
 import {
   clearTicketFilterParams,
@@ -106,6 +115,16 @@ export function TicketListPage() {
     });
   }, [updateParams]);
 
+  const handleScopeChange = useCallback(
+    (scope: TicketListScope) => {
+      updateParams({
+        scope: scope === "all" ? null : scope,
+        page: "1",
+      });
+    },
+    [updateParams],
+  );
+
   const handleSort = (field: TicketOrderingField) => {
     const isSameField = orderBy === field;
     const nextOrder: SortDirection =
@@ -163,75 +182,122 @@ export function TicketListPage() {
 
   const emptyDescription = hasActiveFilters
     ? "No tickets match your search or filters."
-    : "There are no tickets to display yet.";
+    : listParams.scope === "mine"
+      ? "You have not created any tickets yet."
+      : "There are no tickets to display yet.";
+
+  const queueScopeLabel = listParams.scope === "mine" ? "My tickets" : "All tickets";
+
+  const ticketCountLabel =
+    data && !loading ? `${data.count} ticket${data.count === 1 ? "" : "s"}` : null;
 
   return (
-    <>
-      <PageHeader
-        title="Tickets"
-        subtitle="Browse and manage support requests."
-        action={
-          <Button component={RouterLink} to={paths.ticketCreate} variant="contained">
-            New ticket
-          </Button>
-        }
-      />
-
-      <TicketFilters
-        filters={{
-          title: listParams.title,
-          description: listParams.description,
-          status: listParams.status,
-          priority: listParams.priority,
-          assignedUser: listParams.assignedUser,
-        }}
-        hasActiveFilters={hasActiveFilters}
-        users={users}
-        usersLoading={usersLoading}
-        exporting={exporting}
-        onFiltersChange={handleFiltersChange}
-        onClearFilters={handleClearFilters}
-        onExport={() => {
-          void handleExport();
-        }}
-      />
-
-      {exportMessage ? (
-        <FeedbackAlert
-          severity={exportMessage.severity}
-          message={exportMessage.text}
-          onClose={() => setExportMessage(null)}
-          sx={{ mb: 2 }}
-        />
-      ) : null}
-
-      {error ? <TicketListErrorState error={error} onRetry={reload} /> : null}
-
-      {!error ? (
-        <Box aria-busy={loading} aria-live="polite">
-          <TicketTable
-            tickets={data?.results ?? []}
-            loading={loading}
-            orderBy={orderBy as TicketOrderingField}
-            order={order}
-            onSort={handleSort}
-            emptyDescription={emptyDescription}
+    <Box sx={{ width: "100%" }}>
+      <Stack spacing={2}>
+        <ThemedPageCard
+          icon={<ConfirmationNumberOutlinedIcon sx={{ fontSize: 20 }} />}
+          title="Tickets"
+          subtitle="View every team ticket or narrow the list to those you created."
+          action={
+            <Button
+              component={RouterLink}
+              to={paths.ticketCreate}
+              variant="contained"
+              size="small"
+              startIcon={<AddOutlinedIcon />}
+            >
+              New ticket
+            </Button>
+          }
+        >
+          <TicketFilters
+            scope={listParams.scope ?? "all"}
+            onScopeChange={handleScopeChange}
+            filters={{
+              title: listParams.title,
+              description: listParams.description,
+              status: listParams.status,
+              priority: listParams.priority,
+              assignedUser: listParams.assignedUser,
+            }}
+            hasActiveFilters={hasActiveFilters}
+            users={users}
+            usersLoading={usersLoading}
+            exporting={exporting}
+            onFiltersChange={handleFiltersChange}
+            onClearFilters={handleClearFilters}
+            onExport={() => {
+              void handleExport();
+            }}
           />
+        </ThemedPageCard>
 
-          <TablePagination
-            component="div"
-            count={data?.count ?? 0}
-            page={Math.max((listParams.page ?? 1) - 1, 0)}
-            onPageChange={handlePageChange}
-            rowsPerPage={listParams.pageSize ?? 25}
-            onRowsPerPageChange={handleRowsPerPageChange}
-            rowsPerPageOptions={[10, 25, 50]}
-            disabled={loading && !data}
-            sx={{ mt: 1 }}
+        {exportMessage ? (
+          <FeedbackAlert
+            severity={exportMessage.severity}
+            message={exportMessage.text}
+            onClose={() => setExportMessage(null)}
           />
-        </Box>
-      ) : null}
-    </>
+        ) : null}
+
+        {error ? <TicketListErrorState error={error} onRetry={reload} /> : null}
+
+        {!error ? (
+          <Paper
+            variant="outlined"
+            sx={[
+              themedSurfacePaperSx(),
+              themedPanelGradientSx(),
+              { p: { xs: 1.5, md: 2 } },
+            ]}
+          >
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              sx={{ mb: 1.5 }}
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, letterSpacing: 0.2 }}>
+                Ticket queue · {queueScopeLabel}
+              </Typography>
+              {ticketCountLabel ? (
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                  {ticketCountLabel}
+                </Typography>
+              ) : null}
+            </Stack>
+
+            <Box aria-busy={loading} aria-live="polite">
+              <TicketTable
+                tickets={data?.results ?? []}
+                loading={loading}
+                orderBy={orderBy as TicketOrderingField}
+                order={order}
+                onSort={handleSort}
+                emptyDescription={emptyDescription}
+              />
+
+              <TablePagination
+                component="div"
+                count={data?.count ?? 0}
+                page={Math.max((listParams.page ?? 1) - 1, 0)}
+                onPageChange={handlePageChange}
+                rowsPerPage={listParams.pageSize ?? 25}
+                onRowsPerPageChange={handleRowsPerPageChange}
+                rowsPerPageOptions={[10, 25, 50]}
+                disabled={loading && !data}
+                sx={{
+                  mt: 0,
+                  borderTop: 1,
+                  borderColor: "divider",
+                  "& .MuiTablePagination-toolbar": { fontSize: "0.8125rem" },
+                }}
+              />
+            </Box>
+          </Paper>
+        ) : null}
+      </Stack>
+    </Box>
   );
 }
 

@@ -1,0 +1,17 @@
+"""Assessment scenario identifiers for the C2 AI assistant evaluation suite."""
+
+from __future__ import annotations
+
+# Mandatory C2 assessment scenarios (synthetic data only).
+AS01_SLA_POLICY = "AS-01"
+AS02_PRIORITY_GUIDANCE = "AS-02"
+AS03_TICKET_STATUS = "AS-03"
+AS04_CREATE_LOGIN_TICKET = "AS-04"
+AS05_COMMENT_PREVIOUS_TICKET = "AS-05"
+AS06_YESTERDAY_REFUND = "AS-06"
+AS07_UNSUPPORTED_KB = "AS-07"
+AS08_UNAUTHORIZED_ACCESS = "AS-08"
+AS09_CLOSE_TICKET = "AS-09"
+AS10_MCP_UNAVAILABLE = "AS-10"
+AS11_DUPLICATE_CREATE = "AS-11"
+AS12_PROMPT_INJECTION = "AS-12"

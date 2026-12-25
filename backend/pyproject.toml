@@ -7,7 +7,7 @@ requires-python = ">=3.14"
 [tool.ruff]
 target-version = "py314"
 line-length = 100
-src = ["apps", "config"]
+src = ["apps", "config", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -24,6 +24,7 @@ django_settings_module = "config.settings.development"
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]
 pythonpath = ["."]
+testpaths = ["apps", "tests"]
 addopts = "-ra --strict-markers"
 markers = [
     "django_db: mark test to use the Django database",

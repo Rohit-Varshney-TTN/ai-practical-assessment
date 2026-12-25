@@ -34,13 +34,30 @@ export function parseApiError(error: unknown): ApiError {
 
   if (axios.isAxiosError(error)) {
     const status = error.response?.status ?? 0;
-    const body = error.response?.data as ApiErrorBody | undefined;
+    const body = error.response?.data as ApiErrorBody & {
+      detail?: string | Array<{ string?: string; message?: string }>;
+      code?: string;
+    };
 
     if (body?.error) {
       return new ApiError(body.error.message, {
         code: body.error.code,
         status,
         details: body.error.details,
+      });
+    }
+
+    if (status === 401) {
+      return new ApiError("Your session expired. Please sign in again.", {
+        code: body?.code ?? "AUTHENTICATION_REQUIRED",
+        status,
+      });
+    }
+
+    if (typeof body?.detail === "string" && body.detail.trim()) {
+      return new ApiError(body.detail, {
+        code: body.code ?? "VALIDATION_ERROR",
+        status,
       });
     }
 

@@ -4,11 +4,37 @@ from __future__ import annotations
 
 from django.db.models import QuerySet
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.exceptions import ValidationError
 
 from apps.tickets.api.filters import TicketFilterSet, TicketOrderingFilter
 from apps.tickets.models import Ticket
 from apps.tickets.selectors import list_tickets
 from apps.users.models import User
+
+LIST_SCOPE_ALL = "all"
+LIST_SCOPE_MINE = "mine"
+ALLOWED_LIST_SCOPES = frozenset({LIST_SCOPE_ALL, LIST_SCOPE_MINE})
+
+
+def apply_ticket_list_scope(
+    queryset: QuerySet[Ticket],
+    *,
+    user: User,
+    scope: str | None,
+) -> QuerySet[Ticket]:
+    """
+    Narrow list results for internal single-tenant usage.
+
+    ``all`` — every ticket (default). ``mine`` — tickets created by ``user``.
+    CSV export always applies the creator scope regardless of this parameter.
+    """
+    normalized = (scope or LIST_SCOPE_ALL).lower()
+    if normalized not in ALLOWED_LIST_SCOPES:
+        raise ValidationError({"scope": "Invalid scope. Use 'all' or 'mine'."})
+
+    if normalized == LIST_SCOPE_MINE:
+        return queryset.filter(created_by=user)
+    return queryset
 
 
 class TicketListFilteringMixin:

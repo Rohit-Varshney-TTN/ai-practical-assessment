@@ -9,4 +9,5 @@ export { TicketDetailSkeleton } from "@/components/tickets/TicketDetailSkeleton"
 export { TicketInfoCard } from "@/components/tickets/TicketInfoCard";
 export { TicketPriorityChip } from "@/components/tickets/TicketPriorityChip";
 export { TicketStatusChip } from "@/components/tickets/TicketStatusChip";
+export { TicketStatusTransitionPanel } from "@/components/tickets/TicketStatusTransitionPanel";
 export { TicketTable } from "@/components/tickets/TicketTable";

@@ -18,8 +18,9 @@ export function DataTable({ children, "aria-label": ariaLabel }: DataTableProps)
       sx={{
         border: 1,
         borderColor: "divider",
-        borderRadius: 1,
+        borderRadius: 1.5,
         overflowX: "auto",
+        bgcolor: "background.paper",
       }}
     >
       <Table aria-label={ariaLabel} sx={{ minWidth: 720 }}>

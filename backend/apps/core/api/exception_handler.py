@@ -82,9 +82,15 @@ def custom_exception_handler(exc: Exception, context: dict[str, Any]):
         )
 
     if isinstance(exc, AuthenticationFailed):
+        request = context.get("request")
+        path = getattr(request, "path", "") if request is not None else ""
+        if path.rstrip("/").endswith("/login"):
+            message = "Invalid email or password."
+        else:
+            message = "Token is invalid or expired."
         return error_response(
             code=ErrorCode.AUTHENTICATION_FAILED,
-            message=str(exc.detail),
+            message=message,
             status_code=status.HTTP_401_UNAUTHORIZED,
             request_id=request_id,
         )

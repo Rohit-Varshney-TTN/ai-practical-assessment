@@ -10,6 +10,9 @@ export type TicketStatus =
 
 export type TicketPriority = "low" | "medium" | "high" | "critical";
 
+/** List visibility: every ticket in the org, or only those created by the current user. */
+export type TicketListScope = "all" | "mine";
+
 export interface Ticket {
   id: string;
   title: string;
@@ -28,6 +31,7 @@ export interface TicketListParams {
   page?: number;
   pageSize?: number;
   ordering?: string;
+  scope?: TicketListScope;
   title?: string;
   description?: string;
   status?: TicketStatus;

@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from apps.core.api.pagination import StandardPagination
 from apps.core.api.responses import created_response, success_response
-from apps.tickets.api.filtering import TicketListFilteringMixin
+from apps.tickets.api.filtering import TicketListFilteringMixin, apply_ticket_list_scope
 from apps.tickets.api.serializers import (
     TicketCreateSerializer,
     TicketDetailReadSerializer,
@@ -46,7 +46,14 @@ class TicketViewSet(
     http_method_names = ("get", "post", "patch", "head", "options")
 
     def get_queryset(self):
-        return self.filter_tickets_queryset(list_tickets())
+        queryset = list_tickets()
+        if self.action == "list":
+            queryset = apply_ticket_list_scope(
+                queryset,
+                user=self.request.user,
+                scope=self.request.query_params.get("scope"),
+            )
+        return self.filter_tickets_queryset(queryset)
 
     def get_object(self) -> Ticket:
         ticket_id = UUID(str(self.kwargs["pk"]))

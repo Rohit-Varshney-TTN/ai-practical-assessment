@@ -25,6 +25,7 @@ export function useTickets(params: TicketListParams) {
     ordering = "-created_at",
     title,
     description,
+    scope,
     status,
     priority,
     assignedUser,
@@ -40,6 +41,7 @@ export function useTickets(params: TicketListParams) {
         ordering,
         title,
         description,
+        scope,
         status,
         priority,
         assignedUser,
@@ -62,6 +64,7 @@ export function useTickets(params: TicketListParams) {
     page,
     pageSize,
     priority,
+    scope,
     status,
     title,
   ]);

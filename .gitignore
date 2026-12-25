@@ -75,3 +75,8 @@ Desktop.ini
 
 # Docker (local overrides with secrets)
 docker-compose.local.yml
+
+# AI assistant generated / local vector stores
+vector_data/
+.chroma/
+**/chroma.sqlite3

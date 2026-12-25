@@ -20,13 +20,15 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY backend/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY backend/requirements-ai.txt /tmp/requirements-ai.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt -r /tmp/requirements-ai.txt
 
 COPY docker/backend/entrypoint.sh /entrypoint.sh
 COPY docker/backend/healthcheck.sh /healthcheck.sh
 RUN chmod +x /entrypoint.sh /healthcheck.sh
 
-RUN chown -R appuser:appgroup /app
+RUN mkdir -p /var/assistant/chroma \
+    && chown -R appuser:appgroup /app /var/assistant
 
 USER appuser
 

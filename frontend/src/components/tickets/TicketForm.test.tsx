@@ -124,7 +124,7 @@ describe("TicketForm", () => {
   it("disables inputs and shows a saving label while submitting", () => {
     renderForm({ submitting: true });
 
-    expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
     expect(screen.getByRole("textbox", { name: /title/i })).toBeDisabled();
   });
 

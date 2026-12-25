@@ -52,7 +52,7 @@ export function LoginPage() {
 
   if (isAuthenticated) {
     const redirectTo =
-      (location.state as LoginLocationState | null)?.from?.pathname ?? paths.tickets;
+      (location.state as LoginLocationState | null)?.from?.pathname ?? paths.home;
     return <Navigate to={redirectTo} replace />;
   }
 
@@ -66,7 +66,7 @@ export function LoginPage() {
       });
 
       const redirectTo =
-        (location.state as LoginLocationState | null)?.from?.pathname ?? paths.tickets;
+        (location.state as LoginLocationState | null)?.from?.pathname ?? paths.home;
       navigate(redirectTo, { replace: true });
     } catch (error) {
       applyServerErrorsToForm(setError, toApiError(error, "Unable to sign in."));

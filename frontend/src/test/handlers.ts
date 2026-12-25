@@ -1,6 +1,11 @@
 import { http, HttpResponse } from "msw";
 
+import {
+  getAllowedTicketTransitions,
+  isTicketTransitionAllowed,
+} from "@/constants/ticketWorkflow";
 import type { ApiErrorDetail } from "@/types/api";
+import type { Ticket, TicketStatus } from "@/types/ticket";
 import { appEnv } from "@/utils/env";
 import { makeTicket, makeTicketDetail, makeUser, paginate } from "@/test/factories";
 
@@ -30,10 +35,38 @@ const defaultUsers = [
   makeUser({ id: "user-2", email: "bob@example.com", first_name: "Bob", last_name: "Brown" }),
 ];
 
+const ticketStatusById = new Map<string, TicketStatus>();
+
+function ticketStatusFor(id: string, fallback: TicketStatus): TicketStatus {
+  return ticketStatusById.get(id) ?? fallback;
+}
+
+const authenticatedUserId = defaultUsers[0]!.id;
+
 const defaultTickets = [
-  makeTicket({ id: "ticket-1", title: "Login page returns 500", priority: "high", status: "open" }),
-  makeTicket({ id: "ticket-2", title: "Dashboard chart is empty", priority: "medium", status: "in_progress" }),
+  makeTicket({
+    id: "ticket-1",
+    title: "Login page returns 500",
+    priority: "high",
+    status: "open",
+    created_by: defaultUsers[0],
+  }),
+  makeTicket({
+    id: "ticket-2",
+    title: "Dashboard chart is empty",
+    priority: "medium",
+    status: "in_progress",
+    created_by: defaultUsers[1],
+  }),
 ];
+
+function ticketsForListRequest(request: Request, tickets: typeof defaultTickets) {
+  const scope = new URL(request.url).searchParams.get("scope");
+  if (scope === "mine") {
+    return tickets.filter((ticket) => ticket.created_by.id === authenticatedUserId);
+  }
+  return tickets;
+}
 
 const testTokens = {
   access: "test-access-token",
@@ -94,6 +127,52 @@ export const handlers = [
     return HttpResponse.json(defaultUsers[0]);
   }),
 
+  http.get(apiUrl("/api/v1/tickets/analytics/"), ({ request }) => {
+    if (!isAuthorized(request)) {
+      return HttpResponse.json(
+        errorBody("AUTHENTICATION_REQUIRED", "Authentication credentials were not provided."),
+        { status: 401 },
+      );
+    }
+
+    return HttpResponse.json({
+      kpis: {
+        total_tickets: defaultTickets.length,
+        open_in_progress: 2,
+        resolved_closed: 0,
+        high_critical: 1,
+        avg_resolution_seconds: null,
+      },
+      tickets_over_time: [
+        { period_start: "2026-01-10", created: 1, resolved: 0 },
+        { period_start: "2026-01-11", created: 1, resolved: 0 },
+      ],
+      by_status: [
+        { status: "open", count: 1, percentage: 50 },
+        { status: "in_progress", count: 1, percentage: 50 },
+        { status: "resolved", count: 0, percentage: 0 },
+        { status: "closed", count: 0, percentage: 0 },
+        { status: "cancelled", count: 0, percentage: 0 },
+      ],
+      by_priority: [
+        { priority: "high", count: 1, percentage: 50 },
+        { priority: "medium", count: 1, percentage: 50 },
+        { priority: "low", count: 0, percentage: 0 },
+        { priority: "critical", count: 0, percentage: 0 },
+      ],
+      priority_status_matrix: [
+        { priority: "high", status: "open", count: 1 },
+        { priority: "medium", status: "in_progress", count: 1 },
+      ],
+      urgent_tickets: defaultTickets,
+      meta: {
+        start_date: "2026-01-10",
+        end_date: "2026-01-16",
+        granularity: "day",
+      },
+    });
+  }),
+
   http.get(apiUrl("/api/v1/tickets/export/"), ({ request }) => {
     if (!isAuthorized(request)) {
       return HttpResponse.json(
@@ -146,7 +225,55 @@ export const handlers = [
         { status: 401 },
       );
     }
-    return HttpResponse.json(makeTicketDetail({ id: String(params.ticketId) }));
+    const ticketId = String(params.ticketId);
+    const base = makeTicketDetail({ id: ticketId });
+    return HttpResponse.json(
+      makeTicketDetail({
+        id: ticketId,
+        status: ticketStatusFor(ticketId, base.status),
+      }),
+    );
+  }),
+
+  http.post(apiUrl("/api/v1/tickets/:ticketId/transition/"), async ({ request, params }) => {
+    if (!isAuthorized(request)) {
+      return HttpResponse.json(
+        errorBody("AUTHENTICATION_REQUIRED", "Authentication credentials were not provided."),
+        { status: 401 },
+      );
+    }
+
+    const ticketId = String(params.ticketId);
+    const body = (await request.json()) as { status?: TicketStatus };
+    const nextStatus = body.status;
+    if (!nextStatus) {
+      return HttpResponse.json(
+        errorBody("VALIDATION_ERROR", "Status is required.", [
+          { field: "status", message: "This field is required." },
+        ]),
+        { status: 400 },
+      );
+    }
+
+    const currentStatus = ticketStatusFor(ticketId, "open");
+    if (!isTicketTransitionAllowed(currentStatus, nextStatus)) {
+      return HttpResponse.json(
+        errorBody(
+          "INVALID_STATUS_TRANSITION",
+          `Cannot transition from ${currentStatus} to ${nextStatus}.`,
+          [
+            {
+              field: "status",
+              message: `Allowed transitions from ${currentStatus}: ${getAllowedTicketTransitions(currentStatus).join(", ")}.`,
+            },
+          ],
+        ),
+        { status: 422 },
+      );
+    }
+
+    ticketStatusById.set(ticketId, nextStatus);
+    return HttpResponse.json(makeTicket({ id: ticketId, status: nextStatus }));
   }),
 
   http.patch(apiUrl("/api/v1/tickets/:ticketId/"), async ({ request, params }) => {
@@ -156,7 +283,7 @@ export const handlers = [
         { status: 401 },
       );
     }
-    const body = (await request.json()) as Record<string, unknown>;
+    const body = (await request.json()) as Partial<Ticket>;
     return HttpResponse.json(makeTicket({ id: String(params.ticketId), ...body }));
   }),
 
@@ -167,7 +294,8 @@ export const handlers = [
         { status: 401 },
       );
     }
-    return HttpResponse.json(paginate(defaultTickets));
+    const tickets = ticketsForListRequest(request, defaultTickets);
+    return HttpResponse.json(paginate(tickets));
   }),
 
   http.post(apiUrl("/api/v1/tickets/"), async ({ request }) => {
@@ -177,7 +305,7 @@ export const handlers = [
         { status: 401 },
       );
     }
-    const body = (await request.json()) as Record<string, unknown>;
+    const body = (await request.json()) as Partial<Ticket>;
     return HttpResponse.json(makeTicket({ id: "ticket-created", ...body }), { status: 201 });
   }),
 

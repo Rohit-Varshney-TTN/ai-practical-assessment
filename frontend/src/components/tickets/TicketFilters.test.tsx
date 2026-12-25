@@ -17,6 +17,8 @@ function renderFilters(props: Partial<ComponentProps<typeof TicketFilters>> = {}
   const onExport = vi.fn();
   const utils = renderWithProviders(
     <TicketFilters
+      scope="all"
+      onScopeChange={vi.fn()}
       filters={{}}
       hasActiveFilters={false}
       users={users}
@@ -35,8 +37,8 @@ describe("TicketFilters", () => {
   it("renders the search inputs and filter controls", () => {
     renderFilters();
 
-    expect(screen.getByRole("textbox", { name: "Search by title" })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Search by description" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Title" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Description" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Status" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Priority" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Assignee" })).toBeInTheDocument();
@@ -45,13 +47,13 @@ describe("TicketFilters", () => {
   it("reflects existing filter values from props", () => {
     renderFilters({ filters: { title: "printer" } });
 
-    expect(screen.getByRole("textbox", { name: "Search by title" })).toHaveValue("printer");
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("printer");
   });
 
   it("emits a debounced title search change", async () => {
     const { user, onFiltersChange } = renderFilters();
 
-    await user.type(screen.getByRole("textbox", { name: "Search by title" }), "bug");
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "bug");
 
     await waitFor(() => expect(onFiltersChange).toHaveBeenCalledWith({ title: "bug" }));
   });
@@ -86,13 +88,13 @@ describe("TicketFilters", () => {
   it("disables the clear button until filters are active", () => {
     renderFilters({ hasActiveFilters: false });
 
-    expect(screen.getByRole("button", { name: "Clear filters" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Clear" })).toBeDisabled();
   });
 
   it("clears filters when active", async () => {
     const { user, onClearFilters } = renderFilters({ hasActiveFilters: true });
 
-    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
 
     expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
@@ -108,7 +110,16 @@ describe("TicketFilters", () => {
   it("shows a busy, disabled export button while exporting", () => {
     renderFilters({ exporting: true });
 
-    expect(screen.getByRole("button", { name: "Exporting..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Exporting…" })).toBeDisabled();
+  });
+
+  it("switches list scope via the view toggle", async () => {
+    const onScopeChange = vi.fn();
+    const { user } = renderFilters({ onScopeChange });
+
+    await user.click(screen.getByRole("button", { name: "My tickets" }));
+
+    expect(onScopeChange).toHaveBeenCalledWith("mine");
   });
 
   it("disables the assignee filter while users are loading", () => {

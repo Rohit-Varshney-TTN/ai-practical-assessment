@@ -54,6 +54,23 @@ describe("TicketListPage", () => {
     );
   });
 
+  it("narrows the list when My tickets is selected", async () => {
+    const { user } = renderPage();
+
+    await screen.findByText("Login page returns 500");
+    expect(screen.getByText("Dashboard chart is empty")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "My tickets" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("location-display")).toHaveTextContent("scope=mine"),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Dashboard chart is empty")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText(/Ticket queue · My tickets/i)).toBeInTheDocument();
+  });
+
   it("shows the default empty state when there are no tickets", async () => {
     server.use(http.get(ticketsUrl, () => HttpResponse.json(paginate([]))));
 
@@ -63,6 +80,14 @@ describe("TicketListPage", () => {
     expect(
       screen.getByText("There are no tickets to display yet."),
     ).toBeInTheDocument();
+  });
+
+  it("shows a scope-specific empty state for My tickets with no results", async () => {
+    server.use(http.get(ticketsUrl, () => HttpResponse.json(paginate([]))));
+
+    renderPage("/tickets?scope=mine");
+
+    expect(await screen.findByText("You have not created any tickets yet.")).toBeInTheDocument();
   });
 
   it("shows a filter-specific empty state when filters are active", async () => {

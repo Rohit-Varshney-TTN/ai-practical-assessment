@@ -128,3 +128,14 @@ def filter_tickets_by_assignee(*, assignee_id: UUID | None) -> QuerySet[Ticket]:
 def filter_tickets_by_creator(*, creator_id: UUID) -> QuerySet[Ticket]:
     """Return tickets created by the given user."""
     return list_tickets().filter(created_by_id=creator_id)
+
+
+def find_ticket_ids_by_title_search(*, query: str, limit: int = 3) -> list[str]:
+    """Return ticket UUID strings whose title/description match ``query`` (best-effort)."""
+    normalized = query.strip()
+    if len(normalized) < 3:
+        return []
+    matches = apply_ticket_text_search(queryset=list_tickets(), query=normalized).order_by(
+        "-updated_at",
+    )[:limit]
+    return [str(ticket.id) for ticket in matches]

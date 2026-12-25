@@ -48,6 +48,8 @@ export const httpClient = axios.create({
   },
   timeout: appEnv.apiTimeoutMs,
   withCredentials: true,
+  // Django/DRF read repeated keys (`status=a&status=b`), not `status[]=a`.
+  paramsSerializer: { indexes: null },
 });
 
 httpClient.interceptors.request.use(async (config) => {
@@ -75,7 +77,8 @@ httpClient.interceptors.response.use(
 
     if (
       apiError.status === 401 &&
-      apiError.code === "AUTHENTICATION_REQUIRED" &&
+      (apiError.code === "AUTHENTICATION_REQUIRED" ||
+        apiError.code === "AUTHENTICATION_FAILED") &&
       originalRequest &&
       !originalRequest._authRetry &&
       !originalRequest._skipAuthRefresh &&

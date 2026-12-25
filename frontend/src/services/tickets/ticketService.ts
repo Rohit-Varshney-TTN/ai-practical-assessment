@@ -1,5 +1,5 @@
 import type { PaginatedResponse } from "@/types/api";
-import type { Ticket, TicketDetail, TicketListParams } from "@/types/ticket";
+import type { Ticket, TicketDetail, TicketListParams, TicketStatus } from "@/types/ticket";
 import type { CreateTicketPayload, UpdateTicketPayload } from "@/types/ticketForm";
 import { apiPaths } from "@/services/api/constants";
 import { httpClient } from "@/services/httpClient";
@@ -27,7 +27,7 @@ export async function exportTicketsCsv(
   params: TicketListParams = {},
 ): Promise<ExportTicketsResult> {
   const response = await httpClient.get<Blob>(`${apiPaths.tickets}/export/`, {
-    params: buildTicketApiParams(params, { includePagination: false }),
+    params: buildTicketApiParams(params, { includePagination: false, includeScope: false }),
     responseType: "blob",
   });
 
@@ -62,6 +62,18 @@ export async function updateTicket(
   const response = await httpClient.patch<Ticket>(
     `${apiPaths.tickets}/${ticketId}/`,
     payload,
+  );
+
+  return response.data;
+}
+
+export async function transitionTicket(
+  ticketId: string,
+  status: TicketStatus,
+): Promise<Ticket> {
+  const response = await httpClient.post<Ticket>(
+    `${apiPaths.tickets}/${ticketId}/transition/`,
+    { status },
   );
 
   return response.data;

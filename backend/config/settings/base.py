@@ -52,6 +52,7 @@ LOCAL_APPS: list[str] = [
     "apps.users",
     "apps.tickets",
     "apps.comments",
+    "apps.ai_assistant",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -157,6 +158,9 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 25,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.api.exception_handler.custom_exception_handler",
+    "DEFAULT_THROTTLE_RATES": {
+        "assistant": env("ASSISTANT_API_THROTTLE_RATE", "60/minute"),
+    },
 }
 
 # JWT (djangorestframework-simplejwt) — see .env.example for tunables

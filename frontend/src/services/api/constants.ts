@@ -13,4 +13,11 @@ export const apiPaths = {
   },
   tickets: "/api/v1/tickets",
   users: "/api/v1/users",
+  assistant: {
+    health: "/api/v1/assistant/health/",
+    chat: "/api/v1/assistant/chat/",
+    conversations: "/api/v1/assistant/conversations/",
+    conversation: (id: string) => `/api/v1/assistant/conversations/${id}/`,
+    confirmation: (id: string) => `/api/v1/assistant/conversations/${id}/confirmation/`,
+  },
 } as const;

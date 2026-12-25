@@ -1,12 +1,12 @@
 import Box from "@mui/material/Box";
+import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
-import { ContentCard } from "@/components/common/ContentCard";
+import { ThemedContentPanel } from "@/components/common/ThemedContentPanel";
 import { DetailField } from "@/components/common/DetailField";
 import { ResponsiveMetadataGrid } from "@/components/common/ResponsiveMetadataGrid";
 import { TicketPriorityChip } from "@/components/tickets/TicketPriorityChip";
-import { TicketStatusChip } from "@/components/tickets/TicketStatusChip";
 import type { TicketDetail } from "@/types/ticket";
 import { formatDateTime, formatUserName } from "@/utils/format";
 
@@ -16,41 +16,34 @@ type TicketInfoCardProps = {
 
 export function TicketInfoCard({ ticket }: TicketInfoCardProps) {
   return (
-    <ContentCard>
-      <Stack spacing={3}>
+    <ThemedContentPanel title="Details" subtitle="Description and ownership">
+      <Stack spacing={2}>
         <Box>
-          <Typography variant="overline" color="text.secondary">
-            Description
-          </Typography>
-          <Typography variant="body1" sx={{ mt: 1, whiteSpace: "pre-wrap" }}>
+          <Typography
+            variant="body1"
+            sx={{
+              whiteSpace: "pre-wrap",
+              lineHeight: 1.65,
+              color: "text.primary",
+            }}
+          >
             {ticket.description}
           </Typography>
         </Box>
 
+        <Divider />
+
         <ResponsiveMetadataGrid>
-          <DetailField label="Status" value={<TicketStatusChip status={ticket.status} />} />
           <DetailField
             label="Priority"
             value={<TicketPriorityChip priority={ticket.priority} />}
           />
-          <DetailField
-            label="Assignee"
-            value={formatUserName(ticket.assigned_user)}
-          />
-          <DetailField
-            label="Created by"
-            value={formatUserName(ticket.created_by)}
-          />
-          <DetailField
-            label="Created date"
-            value={formatDateTime(ticket.created_at)}
-          />
-          <DetailField
-            label="Updated date"
-            value={formatDateTime(ticket.updated_at)}
-          />
+          <DetailField label="Assignee" value={formatUserName(ticket.assigned_user)} />
+          <DetailField label="Created by" value={formatUserName(ticket.created_by)} />
+          <DetailField label="Created" value={formatDateTime(ticket.created_at)} />
+          <DetailField label="Last updated" value={formatDateTime(ticket.updated_at)} />
         </ResponsiveMetadataGrid>
       </Stack>
-    </ContentCard>
+    </ThemedContentPanel>
   );
 }

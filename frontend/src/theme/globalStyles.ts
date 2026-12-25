@@ -5,25 +5,27 @@ import type { Theme } from "@mui/material/styles";
  */
 export function globalStyles(theme: Theme) {
   return {
-    "*, *::before, *::after": {
-      boxSizing: "border-box",
-    },
     html: {
       scrollBehavior: "smooth",
-    },
-    body: {
-      backgroundColor: theme.palette.background.default,
-      color: theme.palette.text.primary,
     },
     "#root": {
       minHeight: "100vh",
     },
     a: {
       color: "inherit",
+      textDecorationColor: theme.palette.mode === "light" ? "rgba(21, 101, 192, 0.4)" : "rgba(59, 130, 246, 0.45)",
     },
     ":focus-visible": {
       outline: `2px solid ${theme.palette.primary.main}`,
-      outlineOffset: 2,
+      outlineOffset: 3,
+      borderRadius: 4,
+    },
+    "::selection": {
+      backgroundColor:
+        theme.palette.mode === "light"
+          ? "rgba(21, 101, 192, 0.22)"
+          : "rgba(59, 130, 246, 0.35)",
+      color: theme.palette.text.primary,
     },
   };
 }

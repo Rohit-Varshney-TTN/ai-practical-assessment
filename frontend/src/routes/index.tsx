@@ -1,11 +1,12 @@
 import { lazy } from "react";
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 
 import { ProtectedRoute } from "@/components/routes/ProtectedRoute";
 import { AppLayout } from "@/layouts/AppLayout";
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { paths } from "@/routes/paths";
 
+const DashboardPage = lazy(() => import("@/pages/DashboardPage"));
 const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const TicketListPage = lazy(() => import("@/pages/TicketListPage"));
 const TicketCreatePage = lazy(() => import("@/pages/TicketCreatePage"));
@@ -33,7 +34,7 @@ export const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <Navigate to={paths.tickets} replace />,
+            element: <DashboardPage />,
           },
           {
             path: "tickets",
